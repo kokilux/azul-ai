@@ -734,10 +734,12 @@ function evaluateRelative(state: GameState, playerIndex: number): number {
     if (input.length === 235) swapped.push(-input[234]);
     const value = (predictNeuralValue(model, input) - predictNeuralValue(model, swapped)) / 2;
     const blend = searchExperiment.neuralBlend ?? 1;
+    const scaled = value * (searchExperiment.neuralScale ?? model.valueScale ?? 1);
+    if (blend === 1) return scaled; // Pure neural search need not re-extract linear features.
     const mine = evaluateState(state, playerIndex);
     const other = Math.max(...state.players.filter((_, i) => i !== playerIndex).map(p =>
       evaluateState(state, state.players.indexOf(p))));
-    return blend * value * (searchExperiment.neuralScale ?? model.valueScale ?? 1) + (1 - blend) * (mine - other * 0.6);
+    return blend * scaled + (1 - blend) * (mine - other * 0.6);
   }
   const my = evaluateState(state, playerIndex);
   let best = -Infinity;

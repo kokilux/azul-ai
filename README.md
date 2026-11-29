@@ -130,3 +130,14 @@ on to beat that winner. This replaces the earlier >80%-vs-linear experiment.
 No >90% generation has been established yet; a first distillation trial lost
 17–23 against the current neural model and was correctly rejected. The bundled
 model remains unchanged while the new `.experiments/generations-90/` run works.
+
+### Training runtime and speed
+
+Local training showed long execution gaps consistent with workspace suspension
+or clock discontinuities, so leaving a background sandbox process alive was not
+a reliable continuous-training strategy. Collection is now two-process and
+resumable in checksummed 20-game chunks: 40 games measured 56.96s → 28.84s.
+Training has validation-based early stopping and exact-input stage reuse.
+[Hosted-runner instructions and diagnosis](scripts/neural/RUNNING.md) describe
+the GitHub Actions workflow, checkpointed bounded jobs and explicit continuation.
+The two >90% neural-vs-neural validation requirements are unchanged and unachieved.

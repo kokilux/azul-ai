@@ -12,9 +12,12 @@ import sys
 import time
 from generation_rules import qualifies, generation_passes
 from replay import merge_recent
+from collection import collect
+from checkpoints import cached_training, cached_match
 
 p = argparse.ArgumentParser()
 p.add_argument('--initial', default='artifacts/neural/candidate.json')
+p.add_argument('--workers', type=int, default=2)
 p.add_argument('--data', required=True)
 p.add_argument('--out', default='.experiments/generations')
 p.add_argument('--generations', type=int, default=2)
@@ -25,11 +28,14 @@ p.add_argument('--epochs', type=int, default=60)
 p.add_argument('--attempts', type=int, default=0, help='0 = until both generations pass or manual stop')
 p.add_argument('--seed', type=int, default=20000000)
 a = p.parse_args()
-if a.games < 100 or a.generations < 1 or a.collect_games < 20 or a.epochs < 1 or a.attempts < 0 or a.replay_pairs < 20 or a.games > 10000 or a.collect_games > 10000:
+if not 1 <= a.workers <= 4 or a.games < 100 or a.generations < 1 or a.collect_games < 20 or a.epochs < 1 or a.attempts < 0 or a.replay_pairs < 20 or a.games > 10000 or a.collect_games > 10000:
     p.error('Invalid generation/test/training budget')
 root = Path(a.out).resolve(); root.mkdir(parents=True, exist_ok=True)
 state_file = root/'status.json'
-config = {'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
+source_hash = hashlib.sha256(b''.join(Path(name).read_bytes() for name in [
+    'src/utils/aiEngine.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
+    'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py'])).hexdigest()
+config = {'sourceSha256': source_hash, 'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
           'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
           'initialSha256': hashlib.sha256(Path(a.initial).read_bytes()).hexdigest()}
 if state_file.exists():
@@ -54,6 +60,9 @@ def update(phase, **extra):
     print(json.dumps({k:v for k,v in state.items() if k not in ['history','config']}), flush=True)
 
 def run(command, log):
+    if (command[0] == sys.executable and cached_training(command)) or (command[0] == 'node' and '--mode' in command and command[command.index('--mode')+1] == 'eval' and cached_match(command)):
+        print(json.dumps({'cachedStage': str(log)}), flush=True)
+        return
     with Path(log).open('w') as output:
         subprocess.run(command, check=True, stdout=output, stderr=subprocess.STDOUT, env=env)
 
@@ -69,12 +78,11 @@ try:
         seed = a.seed + attempt*1000000
         fresh = work/'selfplay.jsonl'
         update('collecting', activeDirectory=str(work), frozenOpponent=champion)
-        if fresh.exists(): fresh.unlink()
         league = sorted(root.glob('generation-*.json'))
         collection_opponent = str(league[attempt % len(league)])
-        run(base + ['--mode','collect','--games',str(a.collect_games),'--seed',str(seed),
-                    '--ms','80','--depth','3','--model',learner,'--opponent-model',collection_opponent,
-                    '--out',str(fresh)], work/'collect.log')
+        collect(base, fresh, a.collect_games, seed, learner, collection_opponent, workers=a.workers,
+                progress=lambda done, resumed, seconds: update('collecting', completedCollectionGames=done,
+                    reusedCollectionGames=resumed, collectionSessionSeconds=round(seconds,2)))
         merged = work/'replay.jsonl'
         merge_recent([state['dataset'], fresh], merged, a.replay_pairs)
         # Monte Carlo outcomes + optional frozen-teacher value distillation.
@@ -85,7 +93,7 @@ try:
             model = work/f'value-{width}-{distill}.json'
             update('training', width=width, distillation=distill)
             run([sys.executable,'scripts/neural/train.py','--data',str(merged),'--out',str(model),
-                 '--hidden',str(width),'--epochs',str(a.epochs),'--seed',str(42+attempt),
+                 '--hidden',str(width),'--epochs',str(a.epochs),'--patience','10','--seed',str(42+attempt),
                  '--residual','--turn-feature','--teacher',learner,'--distill',str(distill)],
                 work/f'train-{width}-{distill}.log')
             for scale in [.1,.25,.5]:
@@ -134,6 +142,7 @@ try:
         if previous_replay.parent.parent == root and previous_replay.name == 'replay.jsonl':
             previous_replay.unlink(missing_ok=True)
         fresh.unlink(missing_ok=True)
+        shutil.rmtree(fresh.with_suffix('.chunks'), ignore_errors=True)
     else:
         update('two-generation-target-reached', completed=True,
                caveat='Observed >90% in two separate tests per generation, not proof of population strength. Not auto-deployed.')

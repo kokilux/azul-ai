@@ -16,11 +16,12 @@ p.add_argument('--epochs', type=int, default=100)
 p.add_argument('--seed', type=int, default=42)
 p.add_argument('--turn-feature', action='store_true')
 p.add_argument('--residual', action='store_true')
+p.add_argument('--patience', type=int, default=0, help='0 disables validation early stopping')
 p.add_argument('--teacher', help='Frozen neural teacher for outcome/value distillation')
 p.add_argument('--distill', type=float, default=0)
 p.add_argument('--lr', type=float, default=0.001)
 a = p.parse_args()
-if not 1 <= a.hidden <= 256 or a.epochs < 1 or not 0 < a.lr <= 1:
+if not 1 <= a.hidden <= 256 or a.epochs < 1 or a.patience < 0 or not 0 < a.lr <= 1:
     p.error('Invalid hidden width, epochs or learning rate')
 rng = np.random.default_rng(a.seed)
 # Stream into compact arrays instead of retaining millions of Python float objects.
@@ -127,6 +128,8 @@ for epoch in range(a.epochs):
         best_epoch = epoch + 1
     if epoch % 10 == 0 or epoch+1 == a.epochs:
         print(json.dumps(history[-1]), flush=True)
+    if a.patience and epoch + 1 - best_epoch >= a.patience:
+        break
 
 w, b = best[:3], best[3:]
 w[-1] *= 20
@@ -135,7 +138,9 @@ model = {'version': 1, 'featureSchema': 'azul-relative-235-v2' if a.turn_feature
          'residualScoreDifference': a.residual, 'valueScale': 1,
          'mean': mean.tolist(), 'std': std.tolist(),
          'layers': [{'weights': wi.T.tolist(), 'bias': bi.ravel().tolist()} for wi, bi in zip(w,b)],
-         'metadata': {'datasetSha256': hashlib.sha256(Path(a.data).read_bytes()).hexdigest(),
+         'metadata': {'trainerSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                      'maxEpochs': a.epochs, 'patience': a.patience, 'learningRate': a.lr,
+                      'datasetSha256': hashlib.sha256(Path(a.data).read_bytes()).hexdigest(),
                       'distillationWeight': a.distill, 'teacherSha256': hashlib.sha256(Path(a.teacher).read_bytes()).hexdigest() if a.teacher else None,
                       'bestEpoch': best_epoch, 'optimizer': 'Adam', 'loss': 'Huber',
                       'trainingRows': int((~valid).sum()), 'validationRows': int(valid.sum()),
