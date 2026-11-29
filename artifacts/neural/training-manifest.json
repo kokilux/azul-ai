@@ -1,0 +1,44 @@
+{
+  "baselineSourceCommit": "86ecb5934506af360586e1de10956d97e2b33649",
+  "datasets": [
+    {
+      "file": "teacher-v1.jsonl",
+      "sha256": "affb9582d71ac24d18a7a800a6705025d5ea2e04c65e3d3ef56aa1ffb10350e0",
+      "games": 240,
+      "rows": 15952,
+      "startSeed": 10000,
+      "timeMs": 15,
+      "maxDepth": 2,
+      "candidate": null,
+      "rng": "shared-v1",
+      "exploration": 0.08,
+      "greedyGameFraction": 0.25
+    },
+    {
+      "file": "teacher-v2.jsonl",
+      "sha256": "6713f007be666e51bc8910b2dc8f4ae30303bb5883d29cd03ce99675aed73a36",
+      "games": 3000,
+      "rows": 182727,
+      "startSeed": 100000,
+      "timeMs": 25,
+      "maxDepth": 2,
+      "candidate": "value-v1-direct.json",
+      "rng": "shared-v1",
+      "exploration": 0.08,
+      "greedyGameFraction": 0.25
+    },
+    {
+      "file": "teacher-v2-first1000.jsonl",
+      "sha256": "3a0a4aa1031dedea2d87bdbde00495d0c04ef8b31eaa5528d7e307ec020f75ce",
+      "games": 1000,
+      "rows": 60485,
+      "startSeed": 100000,
+      "timeMs": 25,
+      "maxDepth": 2,
+      "candidate": "value-v1-direct.json",
+      "rng": "shared-v1",
+      "exploration": 0.08,
+      "greedyGameFraction": 0.25
+    }
+  ]
+}

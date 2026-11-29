@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PlayerType, AIDifficulty } from '../types/game';
 import { cn } from '../utils/cn';
-import { getTrainingInfo, resetWeights, exportWeights, importWeights } from '../utils/aiEngine';
+import { getTrainingInfo, resetWeights, exportWeights, importWeights, loadExperimentalNeuralModel, clearExperimentalNeuralModel, hasExperimentalNeuralModel } from '../utils/aiEngine';
 import TrainingWorker from '../workers/training.worker?worker&inline';
 import type { TrainingMessage } from '../workers/trainingProtocol';
 
@@ -42,6 +42,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
   const [trainingSpeed, setTrainingSpeed] = useState('');
   const [customTrainCount, setCustomTrainCount] = useState('5000');
   const [importStatus, setImportStatus] = useState('');
+  const [neuralStatus, setNeuralStatus] = useState(() => hasExperimentalNeuralModel() ? '読込済み（このセッションで試験中）' : '未読込（現行の線形モデルを使用）');
   const trainingWorker = useRef<Worker | null>(null);
   const trainingStartTime = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -265,6 +266,29 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
         </div>
 
         <div className="space-y-5">
+        <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-3">
+          <h3 className="text-sm font-bold text-slate-100">実験ニューラル評価関数</h3>
+          <p className="text-xs text-slate-400">最強AI・2人・通常ルールのみ。安定した80%超の勝率は未確認です。下のブラウザ学習は線形モデル用です。</p>
+          <p className="text-xs text-slate-300" role="status">{neuralStatus}</p>
+          <input type="file" accept=".json" disabled={isTraining} aria-label="実験ニューラルモデルを読み込む"
+            className="text-xs text-slate-300 max-w-full"
+            onChange={async event => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              try {
+                if (file.size > 5_000_000) throw new Error('モデルが大きすぎます（上限5MB）');
+                loadExperimentalNeuralModel(await file.text());
+                setNeuralStatus(`試験中: ${file.name}（標準モデルへの優位性は未保証）`);
+              } catch (error) {
+                setNeuralStatus(`読込失敗: ${String(error)}（前の設定を維持）`);
+              }
+              event.target.value = '';
+            }} />
+          <button type="button" disabled={isTraining} className="block text-xs text-indigo-300 hover:text-indigo-100"
+            onClick={() => { clearExperimentalNeuralModel(); setNeuralStatus('未読込（現行の線形モデルを使用）'); }}>
+            ニューラルを解除して現行モデルに戻す
+          </button>
+        </div>
         {/* RL Training */}
         <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5">
           <div className="bg-gradient-to-r from-rose-500/10 via-orange-500/10 to-amber-500/10 border border-rose-400/20 rounded-xl p-4 space-y-3">

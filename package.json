@@ -11,7 +11,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bench:ai": "vite build --ssr scripts/benchAi.ts --outDir .tmp-bench --emptyOutDir && node .tmp-bench/benchAi.js",
-    "pretrain:ai": "vite build --ssr scripts/pretrain.ts --outDir .tmp-pretrain --emptyOutDir && node .tmp-pretrain/pretrain.js 1000000 src/data/pretrainedWeights.json"
+    "pretrain:ai": "vite build --ssr scripts/pretrain.ts --outDir .tmp-pretrain --emptyOutDir && node .tmp-pretrain/pretrain.js 1000000 src/data/pretrainedWeights.json",
+    "neural:experiment": "vite build --ssr scripts/neural/experiment.ts --outDir .tmp-neural --emptyOutDir && node .tmp-neural/experiment.js",
+    "neural:train": "python3 scripts/neural/train.py",
+    "neural:parity": "vite build --ssr scripts/neural/parity.ts --outDir .tmp-neural/parity --emptyOutDir && node .tmp-neural/parity/parity.js"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
