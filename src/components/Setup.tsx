@@ -19,6 +19,7 @@ interface SetupProps {
 const difficultyLabels: Record<AIDifficulty, { label: string; desc: string; color: string }> = {
   easy: { label: '初級', desc: 'ランダム', color: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30' },
   normal: { label: '中級', desc: '貪欲+戦略', color: 'bg-amber-500/15 text-amber-200 border-amber-400/30' },
+  neural: { label: '深層学習', desc: '同梱ニューラル評価関数 + 強化探索', color: 'bg-violet-500/15 text-violet-200 border-violet-400/30' },
   hard: { label: '最強', desc: 'RL+Minimax', color: 'bg-rose-500/15 text-rose-200 border-rose-400/30' },
 };
 
@@ -42,7 +43,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
   const [trainingSpeed, setTrainingSpeed] = useState('');
   const [customTrainCount, setCustomTrainCount] = useState('5000');
   const [importStatus, setImportStatus] = useState('');
-  const [neuralStatus, setNeuralStatus] = useState(() => hasExperimentalNeuralModel() ? '読込済み（このセッションで試験中）' : '未読込（現行の線形モデルを使用）');
+  const [neuralStatus, setNeuralStatus] = useState(() => hasExperimentalNeuralModel() ? '読込済み（このセッションで試験中）' : '同梱ニューラルモデルを使用（最強AIとは独立）');
   const trainingWorker = useRef<Worker | null>(null);
   const trainingStartTime = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -186,7 +187,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
     const configs = playerConfigs.slice(0, numPlayers);
     const names = configs.map((c, idx) => c.name.trim() || `プレイヤー ${idx + 1}`);
     const types = configs.map((c) => c.type);
-    const difficulties = configs.map((c) => c.aiDifficulty);
+    const difficulties = configs.map((c) => c.aiDifficulty === 'neural' && (numPlayers !== 2 || variantGrayWall || variantSpecialFactories) ? 'hard' : c.aiDifficulty);
     onStartGame(names, types, difficulties, variantGrayWall, variantSpecialFactories);
   };
 
@@ -244,8 +245,8 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
                   </div>
                 </div>
                 {config.type === 'ai' && (
-                  <div className="flex items-center gap-1 pl-7">
-                    {(['easy', 'normal', 'hard'] as AIDifficulty[]).map((diff) => {
+                  <div className="flex flex-wrap items-center gap-1 pl-7">
+                    {(['easy', 'normal', 'hard', 'neural'] as AIDifficulty[]).map((diff) => {
                       const info = difficultyLabels[diff];
                       return (
                         <button key={diff} type="button" onClick={() => handleDifficultyChange(idx, diff)}
@@ -267,8 +268,8 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
 
         <div className="space-y-5">
         <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-100">実験ニューラル評価関数</h3>
-          <p className="text-xs text-slate-400">最強AI・2人・通常ルールのみ。安定した80%超の勝率は未確認です。下のブラウザ学習は線形モデル用です。</p>
+          <h3 className="text-sm font-bold text-slate-100">深層学習AI（独立レベル）</h3>
+          <p className="text-xs text-slate-400">レベル「深層学習」で同梱モデルをすぐ使用できます。3〜4人・特殊ルールは最強AIで代行します。下のブラウザ学習は線形モデル用です。</p>
           <p className="text-xs text-slate-300" role="status">{neuralStatus}</p>
           <input type="file" accept=".json" disabled={isTraining} aria-label="実験ニューラルモデルを読み込む"
             className="text-xs text-slate-300 max-w-full"
@@ -285,8 +286,8 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
               event.target.value = '';
             }} />
           <button type="button" disabled={isTraining} className="block text-xs text-indigo-300 hover:text-indigo-100"
-            onClick={() => { clearExperimentalNeuralModel(); setNeuralStatus('未読込（現行の線形モデルを使用）'); }}>
-            ニューラルを解除して現行モデルに戻す
+            onClick={() => { clearExperimentalNeuralModel(); setNeuralStatus('同梱ニューラルモデルを使用（最強AIとは独立）'); }}>
+            カスタムモデルを解除して同梱モデルに戻す
           </button>
         </div>
         {/* RL Training */}
@@ -393,6 +394,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
           <div className="text-[12px] text-slate-300 space-y-1.5">
             <p><span className="font-bold text-emerald-300">初級:</span> ランダム</p>
             <p><span className="font-bold text-amber-300">中級:</span> 効率配置・色集中・縦列優先・先手価値を考慮した貪欲探索</p>
+            <p><span className="font-bold text-violet-300">深層学習:</span> 学習済みMLP + 強化探索（2人・通常ルール）</p>
             <p><span className="font-bold text-rose-300">最強:</span> 117次元特徴量の学習済み評価関数 + 反復深化Minimax/Alpha-Beta</p>
           </div>
         </div>

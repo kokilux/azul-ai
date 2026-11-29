@@ -41,7 +41,7 @@ export default function App() {
     if (gameState.phase === 'drafting') {
       const currentPlayer = gameState.players[gameState.currentPlayerIndex];
       if (currentPlayer.type === 'ai') {
-        const thinkTime = currentPlayer.aiDifficulty === 'hard' ? 800 : currentPlayer.aiDifficulty === 'normal' ? 600 : 400;
+        const thinkTime = (currentPlayer.aiDifficulty === 'hard' || currentPlayer.aiDifficulty === 'neural') ? 800 : currentPlayer.aiDifficulty === 'normal' ? 600 : 400;
         const timer = setTimeout(() => {
           const move = getAIMoveAdvanced(gameState);
           handleDraft(move.source, move.color, move.targetRowIndex, gameState.currentPlayerIndex);
@@ -223,7 +223,7 @@ export default function App() {
       {/* Main Content */}
       <main className="relative flex-1 p-3 md:p-4 lg:p-5 flex flex-col xl:flex-row gap-4 xl:gap-5 max-w-[1800px] mx-auto w-full xl:max-h-[calc(100vh-76px)]">
         {/* Left Column */}
-        <div className="flex-[1.15] flex flex-col gap-4 min-w-0 xl:overflow-y-auto xl:pr-1">
+        <div className="flex flex-col gap-4 min-w-0 xl:w-[320px] 2xl:w-[360px] xl:flex-none xl:overflow-y-auto xl:pr-1">
           {/* Phase Banner */}
           <div className="relative overflow-hidden rounded-2xl p-4 md:p-5 border border-white/10 bg-white/[0.04] backdrop-blur-md shadow-xl">
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-transparent to-cyan-500/10" />
@@ -244,7 +244,7 @@ export default function App() {
                           {isHumanTurn
                             ? 'の番です — タイルを選んで配置先を決めてください'
                             : currentPlayer.type === 'ai'
-                            ? `の番です（${currentPlayer.aiDifficulty === 'hard' ? '🧠最強AI' : currentPlayer.aiDifficulty === 'normal' ? '💡中級AI' : '🎲初級AI'} 思考中...）`
+                            ? `の番です（${currentPlayer.aiDifficulty === 'neural' ? '🔮深層学習AI' : currentPlayer.aiDifficulty === 'hard' ? '🧠最強AI' : currentPlayer.aiDifficulty === 'normal' ? '💡中級AI' : '🎲初級AI'} 思考中...）`
                             : 'の番です'}
                         </span>
                       </>
@@ -343,7 +343,7 @@ export default function App() {
           </div>
           <div className={cn(
             "grid gap-3 xl:overflow-y-auto pr-1 xl:max-h-[calc(100vh-140px)]",
-            gameState.players.length <= 2 ? "grid-cols-1 2xl:grid-cols-2" : "grid-cols-1 2xl:grid-cols-2"
+            "grid-cols-1 lg:grid-cols-2"
           )}>
             {gameState.players.map((board, idx) => {
               const isActive = gameState.currentPlayerIndex === idx;
@@ -352,6 +352,7 @@ export default function App() {
                 <div key={board.id} className="animate-in fade-in slide-in-from-bottom-4 duration-300 min-w-0">
                   <Board
                     board={board}
+                    variantGrayWall={gameState.variantGrayWall}
                     isActive={isActive}
                     isPlacing={isPlacing}
                     isValidTargetRows={isActive ? validRows : [false, false, false, false, false]}

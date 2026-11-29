@@ -23,6 +23,8 @@ import {
 } from '../types/game';
 import { WALL_LAYOUT, getValidRowsForColor, draftTiles } from './gameEngine';
 import { predictNeuralValue, validateNeuralModel, type NeuralValueModel } from './neuralValue';
+import { exactSearchKey } from './searchKey';
+import bundledNeuralCandidate from '../../artifacts/neural/candidate.json';
 import pretrainedCheckpoint from '../data/pretrainedWeights.json';
 
 // ─────────────────────────────────────────────
@@ -698,9 +700,12 @@ export interface SearchExperiment {
   maxDepth?: number;
   neuralScale?: number;
   neuralBlend?: number;
+  enhanced?: boolean;
 }
 let searchExperiment: SearchExperiment | null = null;
 let experimentalNeuralModel: NeuralValueModel | undefined;
+const bundledNeuralModel = validateNeuralModel(bundledNeuralCandidate);
+const SEARCH_TIMEOUT = Symbol('search-timeout');
 
 /** Neural candidates are opt-in; browser linear training never replaces them. */
 export function loadExperimentalNeuralModel(json: string): void {
@@ -1127,6 +1132,11 @@ function moveKey(m: AIMove): string {
 }
 
 function hashState(s: GameState, root: number): string {
+  if (searchExperiment?.enhanced) {
+    // Full colour names, marker/shield contents and factory rules are material.
+    // The legacy first-letter key aliases blue and black.
+    return exactSearchKey(s, root);
+  }
   let h = `${s.currentPlayerIndex}|${root}|${s.round}|${s.phase}|${s.center.hasFirstPlayerTile ? 1 : 0}|`;
   for (const p of s.players) {
     h += `${p.score},${p.floor.length};`;
@@ -1157,9 +1167,11 @@ function getHardMove(state: GameState): AIMove {
   else if (total <= 20) maxDepth = 5;
   else maxDepth = 4;
 
+  const enhanced = searchExperiment?.enhanced ?? false;
   const scored: ScoredMove[] = moves.map((m) => ({ ...m, score: quickEvalMove(state, m, pi) }));
   scored.sort((a, b) => b.score - a.score);
-  const search = scored.slice(0, Math.min(22, scored.length));
+  // Keep every legal root move in exact late-round searches.
+  const search = scored.slice(0, enhanced && total <= 8 ? scored.length : Math.min(22, scored.length));
 
   let best = search[0];
   const tt = new Map<string, TTEntry>();
@@ -1169,26 +1181,33 @@ function getHardMove(state: GameState): AIMove {
   const deadline = Date.now() + (searchExperiment?.timeMs ?? 1200);
 
   for (let depth = 2; depth <= maxDepth; depth++) {
-    let bestS = -Infinity;
-    let bestAtDepth = best;
-    let alpha = -Infinity;
-    const beta = Infinity;
-    const ordered = orderMoves(search, tt.get(hashState(state, pi))?.best, killers[depth] || [], history, true);
-    for (const m of ordered) {
-      if (Date.now() > deadline) return best;
-      const ns = simulateDraft(state, m, pi);
-      let sValue: number;
-      if (ns.phase === 'game_over') sValue = terminal(ns, pi);
-      else if (ns.phase !== 'drafting') sValue = evaluateRelative(ns, pi);
-      else sValue = minimax(ns, depth - 1, alpha, beta, ns.currentPlayerIndex === pi, pi, tt, killers, history, deadline);
-      sValue += m.score * 0.15;
-      if (sValue > bestS) { bestS = sValue; bestAtDepth = m; }
-      if (sValue > alpha) alpha = sValue;
+    try {
+      let bestS = -Infinity;
+      let bestAtDepth = best;
+      let alpha = -Infinity;
+      const beta = Infinity;
+      const ordered = orderMoves(search, tt.get(hashState(state, pi))?.best, killers[depth] || [], history, true);
+      for (const m of ordered) {
+        if (Date.now() > deadline) return best;
+        const ns = simulateDraft(state, m, pi);
+        let sValue: number;
+        const rootPrior = m.score * 0.15;
+        if (ns.phase === 'game_over') sValue = terminal(ns, pi);
+        else if (ns.phase !== 'drafting') sValue = evaluateRelative(ns, pi);
+        else sValue = minimax(ns, depth - 1, enhanced ? alpha - rootPrior : alpha, beta, ns.currentPlayerIndex === pi, pi, tt, killers, history, deadline);
+        // Keep the trained policy calibration; offset alpha for this move prior.
+        sValue += rootPrior;
+        if (sValue > bestS) { bestS = sValue; bestAtDepth = m; }
+        if (sValue > alpha) alpha = sValue;
+      }
+      best = bestAtDepth;
+      const bestIdx = search.findIndex((m) => moveKey(m) === moveKey(best));
+      if (bestIdx > 0) { const [b] = search.splice(bestIdx, 1); search.unshift(b); }
+      if (Date.now() > deadline) break;
+    } catch (error) {
+      if (error !== SEARCH_TIMEOUT) throw error;
+      break; // Only a fully completed iteration may replace the previous best.
     }
-    best = bestAtDepth;
-    const bestIdx = search.findIndex((m) => moveKey(m) === moveKey(best));
-    if (bestIdx > 0) { const [b] = search.splice(bestIdx, 1); search.unshift(b); }
-    if (Date.now() > deadline) break;
   }
   return best;
 }
@@ -1223,7 +1242,10 @@ function minimax(
 ): number {
   if (s.phase === 'game_over') return terminal(s, root);
   if (d <= 0 || s.phase !== 'drafting') return evaluateRelative(s, root);
-  if (Date.now() > deadline) return evaluateRelative(s, root);
+  if (Date.now() > deadline) {
+    if (searchExperiment?.enhanced) throw SEARCH_TIMEOUT;
+    return evaluateRelative(s, root);
+  }
 
   const alphaOrig = a, betaOrig = b;
   const key = hashState(s, root);
@@ -1240,7 +1262,11 @@ function minimax(
   if (moves.length === 0) return evaluateRelative(s, root);
 
   const scored: ScoredMove[] = moves.map((m) => ({ ...m, score: quickEvalMove(s, m, ci) }));
-  const ordered = orderMoves(scored, cached?.best, killers[d] || [], history, max).slice(0, d >= 4 ? 10 : 14);
+  // quickEvalMove scores the ACTING player's move, including at minimizing
+  // nodes. Ascending order previously pruned away the strongest replies.
+  const enhanced = searchExperiment?.enhanced ?? false;
+  const ordered = orderMoves(scored, cached?.best, killers[d] || [], history, enhanced ? true : max)
+    .slice(0, enhanced && countRemainingTiles(s) <= 8 ? scored.length : d >= 4 ? 10 : 14);
 
   let bestValue = max ? -Infinity : Infinity;
   let bestKey: string | undefined;
@@ -1520,13 +1546,13 @@ export function getAIMoveAdvanced(state: GameState): AIMove {
   switch (d) {
     case 'easy': return getEasyMove(state);
     case 'normal': return getNormalMove(state);
-    case 'hard':
-      // The first neural dataset covers two-player standard Azul only.
-      if (experimentalNeuralModel && state.players.length === 2 &&
-          !state.variantGrayWall && !state.variantSpecialFactories) {
-        return getExperimentalMove(state, { model: experimentalNeuralModel });
+    case 'hard': return getExperimentalMove(state, { enhanced: true });
+    case 'neural':
+      if (state.players.length === 2 && !state.variantGrayWall && !state.variantSpecialFactories) {
+        return getExperimentalMove(state, { model: experimentalNeuralModel ?? bundledNeuralModel, enhanced: true });
       }
-      return getHardMove(state);
+      // Neural fitting currently covers two-player standard Azul only.
+      return getExperimentalMove(state, { enhanced: true });
     default: return getNormalMove(state);
   }
 }

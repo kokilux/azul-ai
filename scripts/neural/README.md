@@ -66,9 +66,36 @@ the output directory. Stop with Ctrl+C (or stop the Arena background process).
 Rerunning the command restarts the interrupted round, not an unfinished match.
 A success exports `candidate-target-reached.json`; it **never automatically
 changes production weights or deploys a model**. Import it through the setup
-screen to opt in. The initial candidate can already be tested using
-`artifacts/neural/candidate.json`.
+screen to override the separate 深層学習 level. The bundled candidate is already
+used by that level; 最強 is always linear.
 
 The baseline hash is stable (export timestamps are excluded). Models and reports
 needed to audit the initial experiments are checked into `artifacts/neural/`;
 raw datasets, caches, Python environment and live experiment output are ignored.
+
+
+### Enhanced runtime search
+
+Use `--enhanced true` to evaluate the new candidate search. Omitting the option
+retains the legacy candidate search, so existing baseline experiments remain
+comparable. The baseline always uses legacy search. Runtime 最強 and 深層学習 use
+the enhanced search, with linear and neural evaluators respectively. An omitted
+`--scale` now respects a model's `valueScale` field, matching browser inference.
+The previously started long-running loop keeps its loaded legacy bundle; its
+results must not be relabelled as enhanced-search results.
+
+To continue the improvement loop for the **new** search without overwriting a
+running legacy experiment's bundle, add `--enhanced`, use a new output directory
+and a disjoint seed range:
+
+```sh
+OPENBLAS_NUM_THREADS=1 .venv/bin/python scripts/neural/improve.py \
+  --data .experiments/neural/teacher-v2.jsonl --enhanced \
+  --initial-model artifacts/neural/candidate.json --initial-scale .25 \
+  --out .experiments/improvement-enhanced --seed 12000000 --rounds 0 --test-games 100
+```
+
+Enhanced loops build to a separate `.tmp-neural-enhanced/` directory. Both modes
+keep the linear comparison baseline on legacy search; status records which
+candidate search is being tested. Do not compare overlapping/running results as
+finished evaluations.

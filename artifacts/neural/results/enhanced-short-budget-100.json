@@ -1,0 +1,1027 @@
+{
+  "protocol": "isolated-environment-rng-v2",
+  "mode": "eval",
+  "games": 100,
+  "startSeed": 7000000,
+  "wins": 80,
+  "losses": 20,
+  "draws": 0,
+  "winRate": 0.8,
+  "matchPointRate": 0.8,
+  "wilson95": [
+    0.7111690380734977,
+    0.8666340774409013
+  ],
+  "meanScoreDifference": 16.77,
+  "timeMs": 30,
+  "maxDepth": 2,
+  "enhanced": true,
+  "scale": 0.25,
+  "blend": 1,
+  "weightHash": "66498d0b02839dcb59e3fff86fcffc36abeea301766b4df2b90a2ba049b92068",
+  "modelHash": "065b6e998a8ec6408136d70747ffb2569bfae2dd25412f3bdfd9c0b7969e65dc",
+  "engineHash": "0307ea764e47460a53e52dee189d95b3e47383e158c2492ea0eadc62da1cc7df",
+  "elapsedSeconds": 28.756,
+  "records": [
+    {
+      "scores": [
+        34,
+        47
+      ],
+      "turns": 56,
+      "seed": 7000000,
+      "candidateSeat": 0,
+      "difference": -13
+    },
+    {
+      "scores": [
+        39,
+        64
+      ],
+      "turns": 77,
+      "seed": 7000000,
+      "candidateSeat": 1,
+      "difference": 25
+    },
+    {
+      "scores": [
+        79,
+        18
+      ],
+      "turns": 64,
+      "seed": 7000001,
+      "candidateSeat": 0,
+      "difference": 61
+    },
+    {
+      "scores": [
+        17,
+        47
+      ],
+      "turns": 68,
+      "seed": 7000001,
+      "candidateSeat": 1,
+      "difference": 30
+    },
+    {
+      "scores": [
+        34,
+        13
+      ],
+      "turns": 57,
+      "seed": 7000002,
+      "candidateSeat": 0,
+      "difference": 21
+    },
+    {
+      "scores": [
+        15,
+        48
+      ],
+      "turns": 57,
+      "seed": 7000002,
+      "candidateSeat": 1,
+      "difference": 33
+    },
+    {
+      "scores": [
+        50,
+        41
+      ],
+      "turns": 52,
+      "seed": 7000003,
+      "candidateSeat": 0,
+      "difference": 9
+    },
+    {
+      "scores": [
+        30,
+        54
+      ],
+      "turns": 56,
+      "seed": 7000003,
+      "candidateSeat": 1,
+      "difference": 24
+    },
+    {
+      "scores": [
+        63,
+        49
+      ],
+      "turns": 59,
+      "seed": 7000004,
+      "candidateSeat": 0,
+      "difference": 14
+    },
+    {
+      "scores": [
+        19,
+        59
+      ],
+      "turns": 69,
+      "seed": 7000004,
+      "candidateSeat": 1,
+      "difference": 40
+    },
+    {
+      "scores": [
+        52,
+        39
+      ],
+      "turns": 56,
+      "seed": 7000005,
+      "candidateSeat": 0,
+      "difference": 13
+    },
+    {
+      "scores": [
+        32,
+        72
+      ],
+      "turns": 61,
+      "seed": 7000005,
+      "candidateSeat": 1,
+      "difference": 40
+    },
+    {
+      "scores": [
+        51,
+        42
+      ],
+      "turns": 67,
+      "seed": 7000006,
+      "candidateSeat": 0,
+      "difference": 9
+    },
+    {
+      "scores": [
+        16,
+        23
+      ],
+      "turns": 67,
+      "seed": 7000006,
+      "candidateSeat": 1,
+      "difference": 7
+    },
+    {
+      "scores": [
+        89,
+        81
+      ],
+      "turns": 70,
+      "seed": 7000007,
+      "candidateSeat": 0,
+      "difference": 8
+    },
+    {
+      "scores": [
+        59,
+        75
+      ],
+      "turns": 66,
+      "seed": 7000007,
+      "candidateSeat": 1,
+      "difference": 16
+    },
+    {
+      "scores": [
+        61,
+        24
+      ],
+      "turns": 55,
+      "seed": 7000008,
+      "candidateSeat": 0,
+      "difference": 37
+    },
+    {
+      "scores": [
+        30,
+        48
+      ],
+      "turns": 55,
+      "seed": 7000008,
+      "candidateSeat": 1,
+      "difference": 18
+    },
+    {
+      "scores": [
+        91,
+        41
+      ],
+      "turns": 70,
+      "seed": 7000009,
+      "candidateSeat": 0,
+      "difference": 50
+    },
+    {
+      "scores": [
+        52,
+        44
+      ],
+      "turns": 65,
+      "seed": 7000009,
+      "candidateSeat": 1,
+      "difference": -8
+    },
+    {
+      "scores": [
+        30,
+        63
+      ],
+      "turns": 51,
+      "seed": 7000010,
+      "candidateSeat": 0,
+      "difference": -33
+    },
+    {
+      "scores": [
+        38,
+        37
+      ],
+      "turns": 49,
+      "seed": 7000010,
+      "candidateSeat": 1,
+      "difference": -1
+    },
+    {
+      "scores": [
+        57,
+        50
+      ],
+      "turns": 62,
+      "seed": 7000011,
+      "candidateSeat": 0,
+      "difference": 7
+    },
+    {
+      "scores": [
+        24,
+        45
+      ],
+      "turns": 53,
+      "seed": 7000011,
+      "candidateSeat": 1,
+      "difference": 21
+    },
+    {
+      "scores": [
+        48,
+        23
+      ],
+      "turns": 55,
+      "seed": 7000012,
+      "candidateSeat": 0,
+      "difference": 25
+    },
+    {
+      "scores": [
+        29,
+        36
+      ],
+      "turns": 50,
+      "seed": 7000012,
+      "candidateSeat": 1,
+      "difference": 7
+    },
+    {
+      "scores": [
+        44,
+        82
+      ],
+      "turns": 66,
+      "seed": 7000013,
+      "candidateSeat": 0,
+      "difference": -38
+    },
+    {
+      "scores": [
+        44,
+        42
+      ],
+      "turns": 66,
+      "seed": 7000013,
+      "candidateSeat": 1,
+      "difference": -2
+    },
+    {
+      "scores": [
+        42,
+        17
+      ],
+      "turns": 54,
+      "seed": 7000014,
+      "candidateSeat": 0,
+      "difference": 25
+    },
+    {
+      "scores": [
+        2,
+        46
+      ],
+      "turns": 54,
+      "seed": 7000014,
+      "candidateSeat": 1,
+      "difference": 44
+    },
+    {
+      "scores": [
+        54,
+        63
+      ],
+      "turns": 69,
+      "seed": 7000015,
+      "candidateSeat": 0,
+      "difference": -9
+    },
+    {
+      "scores": [
+        38,
+        61
+      ],
+      "turns": 70,
+      "seed": 7000015,
+      "candidateSeat": 1,
+      "difference": 23
+    },
+    {
+      "scores": [
+        35,
+        25
+      ],
+      "turns": 54,
+      "seed": 7000016,
+      "candidateSeat": 0,
+      "difference": 10
+    },
+    {
+      "scores": [
+        16,
+        48
+      ],
+      "turns": 55,
+      "seed": 7000016,
+      "candidateSeat": 1,
+      "difference": 32
+    },
+    {
+      "scores": [
+        56,
+        25
+      ],
+      "turns": 56,
+      "seed": 7000017,
+      "candidateSeat": 0,
+      "difference": 31
+    },
+    {
+      "scores": [
+        65,
+        54
+      ],
+      "turns": 67,
+      "seed": 7000017,
+      "candidateSeat": 1,
+      "difference": -11
+    },
+    {
+      "scores": [
+        34,
+        37
+      ],
+      "turns": 57,
+      "seed": 7000018,
+      "candidateSeat": 0,
+      "difference": -3
+    },
+    {
+      "scores": [
+        34,
+        39
+      ],
+      "turns": 54,
+      "seed": 7000018,
+      "candidateSeat": 1,
+      "difference": 5
+    },
+    {
+      "scores": [
+        23,
+        20
+      ],
+      "turns": 54,
+      "seed": 7000019,
+      "candidateSeat": 0,
+      "difference": 3
+    },
+    {
+      "scores": [
+        30,
+        60
+      ],
+      "turns": 65,
+      "seed": 7000019,
+      "candidateSeat": 1,
+      "difference": 30
+    },
+    {
+      "scores": [
+        109,
+        47
+      ],
+      "turns": 75,
+      "seed": 7000020,
+      "candidateSeat": 0,
+      "difference": 62
+    },
+    {
+      "scores": [
+        35,
+        41
+      ],
+      "turns": 67,
+      "seed": 7000020,
+      "candidateSeat": 1,
+      "difference": 6
+    },
+    {
+      "scores": [
+        43,
+        57
+      ],
+      "turns": 66,
+      "seed": 7000021,
+      "candidateSeat": 0,
+      "difference": -14
+    },
+    {
+      "scores": [
+        25,
+        87
+      ],
+      "turns": 65,
+      "seed": 7000021,
+      "candidateSeat": 1,
+      "difference": 62
+    },
+    {
+      "scores": [
+        41,
+        29
+      ],
+      "turns": 54,
+      "seed": 7000022,
+      "candidateSeat": 0,
+      "difference": 12
+    },
+    {
+      "scores": [
+        47,
+        52
+      ],
+      "turns": 63,
+      "seed": 7000022,
+      "candidateSeat": 1,
+      "difference": 5
+    },
+    {
+      "scores": [
+        10,
+        38
+      ],
+      "turns": 56,
+      "seed": 7000023,
+      "candidateSeat": 0,
+      "difference": -28
+    },
+    {
+      "scores": [
+        41,
+        72
+      ],
+      "turns": 65,
+      "seed": 7000023,
+      "candidateSeat": 1,
+      "difference": 31
+    },
+    {
+      "scores": [
+        77,
+        62
+      ],
+      "turns": 77,
+      "seed": 7000024,
+      "candidateSeat": 0,
+      "difference": 15
+    },
+    {
+      "scores": [
+        43,
+        30
+      ],
+      "turns": 65,
+      "seed": 7000024,
+      "candidateSeat": 1,
+      "difference": -13
+    },
+    {
+      "scores": [
+        43,
+        22
+      ],
+      "turns": 63,
+      "seed": 7000025,
+      "candidateSeat": 0,
+      "difference": 21
+    },
+    {
+      "scores": [
+        37,
+        50
+      ],
+      "turns": 65,
+      "seed": 7000025,
+      "candidateSeat": 1,
+      "difference": 13
+    },
+    {
+      "scores": [
+        54,
+        66
+      ],
+      "turns": 63,
+      "seed": 7000026,
+      "candidateSeat": 0,
+      "difference": -12
+    },
+    {
+      "scores": [
+        71,
+        70
+      ],
+      "turns": 68,
+      "seed": 7000026,
+      "candidateSeat": 1,
+      "difference": -1
+    },
+    {
+      "scores": [
+        87,
+        52
+      ],
+      "turns": 62,
+      "seed": 7000027,
+      "candidateSeat": 0,
+      "difference": 35
+    },
+    {
+      "scores": [
+        44,
+        95
+      ],
+      "turns": 78,
+      "seed": 7000027,
+      "candidateSeat": 1,
+      "difference": 51
+    },
+    {
+      "scores": [
+        57,
+        40
+      ],
+      "turns": 66,
+      "seed": 7000028,
+      "candidateSeat": 0,
+      "difference": 17
+    },
+    {
+      "scores": [
+        30,
+        51
+      ],
+      "turns": 75,
+      "seed": 7000028,
+      "candidateSeat": 1,
+      "difference": 21
+    },
+    {
+      "scores": [
+        55,
+        16
+      ],
+      "turns": 55,
+      "seed": 7000029,
+      "candidateSeat": 0,
+      "difference": 39
+    },
+    {
+      "scores": [
+        25,
+        97
+      ],
+      "turns": 65,
+      "seed": 7000029,
+      "candidateSeat": 1,
+      "difference": 72
+    },
+    {
+      "scores": [
+        59,
+        35
+      ],
+      "turns": 63,
+      "seed": 7000030,
+      "candidateSeat": 0,
+      "difference": 24
+    },
+    {
+      "scores": [
+        39,
+        41
+      ],
+      "turns": 57,
+      "seed": 7000030,
+      "candidateSeat": 1,
+      "difference": 2
+    },
+    {
+      "scores": [
+        60,
+        55
+      ],
+      "turns": 66,
+      "seed": 7000031,
+      "candidateSeat": 0,
+      "difference": 5
+    },
+    {
+      "scores": [
+        11,
+        55
+      ],
+      "turns": 55,
+      "seed": 7000031,
+      "candidateSeat": 1,
+      "difference": 44
+    },
+    {
+      "scores": [
+        50,
+        64
+      ],
+      "turns": 66,
+      "seed": 7000032,
+      "candidateSeat": 0,
+      "difference": -14
+    },
+    {
+      "scores": [
+        27,
+        38
+      ],
+      "turns": 56,
+      "seed": 7000032,
+      "candidateSeat": 1,
+      "difference": 11
+    },
+    {
+      "scores": [
+        49,
+        44
+      ],
+      "turns": 65,
+      "seed": 7000033,
+      "candidateSeat": 0,
+      "difference": 5
+    },
+    {
+      "scores": [
+        39,
+        50
+      ],
+      "turns": 58,
+      "seed": 7000033,
+      "candidateSeat": 1,
+      "difference": 11
+    },
+    {
+      "scores": [
+        60,
+        58
+      ],
+      "turns": 77,
+      "seed": 7000034,
+      "candidateSeat": 0,
+      "difference": 2
+    },
+    {
+      "scores": [
+        56,
+        53
+      ],
+      "turns": 66,
+      "seed": 7000034,
+      "candidateSeat": 1,
+      "difference": -3
+    },
+    {
+      "scores": [
+        95,
+        37
+      ],
+      "turns": 77,
+      "seed": 7000035,
+      "candidateSeat": 0,
+      "difference": 58
+    },
+    {
+      "scores": [
+        0,
+        48
+      ],
+      "turns": 64,
+      "seed": 7000035,
+      "candidateSeat": 1,
+      "difference": 48
+    },
+    {
+      "scores": [
+        33,
+        41
+      ],
+      "turns": 53,
+      "seed": 7000036,
+      "candidateSeat": 0,
+      "difference": -8
+    },
+    {
+      "scores": [
+        13,
+        35
+      ],
+      "turns": 56,
+      "seed": 7000036,
+      "candidateSeat": 1,
+      "difference": 22
+    },
+    {
+      "scores": [
+        35,
+        22
+      ],
+      "turns": 55,
+      "seed": 7000037,
+      "candidateSeat": 0,
+      "difference": 13
+    },
+    {
+      "scores": [
+        15,
+        36
+      ],
+      "turns": 57,
+      "seed": 7000037,
+      "candidateSeat": 1,
+      "difference": 21
+    },
+    {
+      "scores": [
+        55,
+        46
+      ],
+      "turns": 67,
+      "seed": 7000038,
+      "candidateSeat": 0,
+      "difference": 9
+    },
+    {
+      "scores": [
+        16,
+        49
+      ],
+      "turns": 53,
+      "seed": 7000038,
+      "candidateSeat": 1,
+      "difference": 33
+    },
+    {
+      "scores": [
+        59,
+        28
+      ],
+      "turns": 55,
+      "seed": 7000039,
+      "candidateSeat": 0,
+      "difference": 31
+    },
+    {
+      "scores": [
+        25,
+        21
+      ],
+      "turns": 54,
+      "seed": 7000039,
+      "candidateSeat": 1,
+      "difference": -4
+    },
+    {
+      "scores": [
+        47,
+        37
+      ],
+      "turns": 64,
+      "seed": 7000040,
+      "candidateSeat": 0,
+      "difference": 10
+    },
+    {
+      "scores": [
+        17,
+        15
+      ],
+      "turns": 54,
+      "seed": 7000040,
+      "candidateSeat": 1,
+      "difference": -2
+    },
+    {
+      "scores": [
+        60,
+        58
+      ],
+      "turns": 71,
+      "seed": 7000041,
+      "candidateSeat": 0,
+      "difference": 2
+    },
+    {
+      "scores": [
+        34,
+        43
+      ],
+      "turns": 64,
+      "seed": 7000041,
+      "candidateSeat": 1,
+      "difference": 9
+    },
+    {
+      "scores": [
+        33,
+        30
+      ],
+      "turns": 57,
+      "seed": 7000042,
+      "candidateSeat": 0,
+      "difference": 3
+    },
+    {
+      "scores": [
+        53,
+        82
+      ],
+      "turns": 66,
+      "seed": 7000042,
+      "candidateSeat": 1,
+      "difference": 29
+    },
+    {
+      "scores": [
+        44,
+        43
+      ],
+      "turns": 53,
+      "seed": 7000043,
+      "candidateSeat": 0,
+      "difference": 1
+    },
+    {
+      "scores": [
+        36,
+        67
+      ],
+      "turns": 76,
+      "seed": 7000043,
+      "candidateSeat": 1,
+      "difference": 31
+    },
+    {
+      "scores": [
+        60,
+        16
+      ],
+      "turns": 68,
+      "seed": 7000044,
+      "candidateSeat": 0,
+      "difference": 44
+    },
+    {
+      "scores": [
+        28,
+        45
+      ],
+      "turns": 55,
+      "seed": 7000044,
+      "candidateSeat": 1,
+      "difference": 17
+    },
+    {
+      "scores": [
+        48,
+        28
+      ],
+      "turns": 59,
+      "seed": 7000045,
+      "candidateSeat": 0,
+      "difference": 20
+    },
+    {
+      "scores": [
+        14,
+        32
+      ],
+      "turns": 55,
+      "seed": 7000045,
+      "candidateSeat": 1,
+      "difference": 18
+    },
+    {
+      "scores": [
+        63,
+        20
+      ],
+      "turns": 68,
+      "seed": 7000046,
+      "candidateSeat": 0,
+      "difference": 43
+    },
+    {
+      "scores": [
+        15,
+        49
+      ],
+      "turns": 60,
+      "seed": 7000046,
+      "candidateSeat": 1,
+      "difference": 34
+    },
+    {
+      "scores": [
+        58,
+        65
+      ],
+      "turns": 75,
+      "seed": 7000047,
+      "candidateSeat": 0,
+      "difference": -7
+    },
+    {
+      "scores": [
+        16,
+        37
+      ],
+      "turns": 57,
+      "seed": 7000047,
+      "candidateSeat": 1,
+      "difference": 21
+    },
+    {
+      "scores": [
+        49,
+        21
+      ],
+      "turns": 52,
+      "seed": 7000048,
+      "candidateSeat": 0,
+      "difference": 28
+    },
+    {
+      "scores": [
+        30,
+        54
+      ],
+      "turns": 61,
+      "seed": 7000048,
+      "candidateSeat": 1,
+      "difference": 24
+    },
+    {
+      "scores": [
+        59,
+        17
+      ],
+      "turns": 60,
+      "seed": 7000049,
+      "candidateSeat": 0,
+      "difference": 42
+    },
+    {
+      "scores": [
+        36,
+        42
+      ],
+      "turns": 66,
+      "seed": 7000049,
+      "candidateSeat": 1,
+      "difference": 6
+    }
+  ]
+}
