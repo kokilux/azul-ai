@@ -494,7 +494,7 @@ export function performTilingAndScoring(state: GameState): GameState {
           }
 
           // Pick the first valid column (or let's find the best, but first valid is safe for now, standard Azul says player chooses, let's pick first valid automatically)
-          colIndex = validColIndices[0];
+          colIndex = validColIndices[0] ?? -1;
         } else {
           // Normal wall
           colIndex = WALL_LAYOUT[r].indexOf(color);
