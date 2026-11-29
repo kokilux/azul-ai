@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PlayerType, AIDifficulty } from '../types/game';
 import { cn } from '../utils/cn';
-import { beginTrainingCheckpoint, cancelTrainingCheckpoint, finishTrainingCheckpoint, runLeagueTrainingBatch, getTrainingInfo, getLastCheckpointEvaluation, resetWeights, exportWeights, importWeights } from '../utils/aiEngine';
-import { initializeGame } from '../utils/gameEngine';
+import { getTrainingInfo, resetWeights, exportWeights, importWeights } from '../utils/aiEngine';
+import TrainingWorker from '../workers/training.worker?worker&inline';
+import type { TrainingMessage } from '../workers/trainingProtocol';
 
 interface SetupProps {
   onStartGame: (
@@ -41,7 +42,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
   const [trainingSpeed, setTrainingSpeed] = useState('');
   const [customTrainCount, setCustomTrainCount] = useState('5000');
   const [importStatus, setImportStatus] = useState('');
-  const trainingRef = useRef(false);
+  const trainingWorker = useRef<Worker | null>(null);
   const trainingStartTime = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -50,86 +51,70 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
     setTrainingGames(info.count);
   }, []);
 
-  const handleTrain = async (count: number) => {
-    if (trainingRef.current || count <= 0) return;
-    trainingRef.current = true;
+  useEffect(() => () => {
+    trainingWorker.current?.terminate();
+    trainingWorker.current = null;
+  }, []);
+
+  const handleTrain = (count: number) => {
+    if (trainingWorker.current || !Number.isSafeInteger(count) || count <= 0) return;
     setIsTraining(true);
     setTrainingPercent(0);
     setTrainingSpeed('');
     setImportStatus('');
     setTrainingProgress(`0 / ${count.toLocaleString()}`);
     trainingStartTime.current = Date.now();
-    beginTrainingCheckpoint();
-
-    const batchSize = count >= 10000 ? 100 : count >= 1000 ? 30 : 10;
-    const uiInterval = count >= 10000 ? 500 : count >= 1000 ? 100 : batchSize;
-    let completed = 0;
-    let lastUi = 0;
-    let checkpointAt = 0;
-    let acceptedCount = 0;
-    let checkpointSummary = '';
-
-    const runBatch = () => {
-      if (completed >= count || !trainingRef.current) {
-        const finished = completed >= count;
-        setIsTraining(false);
-        trainingRef.current = false;
-        if (finished && completed > checkpointAt) {
-          const result = finishTrainingCheckpoint(initializeGame);
-          if (result.accepted) acceptedCount++;
-        }
-        else cancelTrainingCheckpoint();
-        const info = getTrainingInfo();
-        setTrainingGames(info.count);
-        const evaluation = getLastCheckpointEvaluation();
-        const elapsed = (Date.now() - trainingStartTime.current) / 1000;
-        const speed = completed / Math.max(elapsed, 0.001);
-        const checkpoint = evaluation
-          ? ` / 検証 ${evaluation.wins}勝${evaluation.losses}敗${evaluation.draws}分 (${(evaluation.score * 100).toFixed(0)}%) ${evaluation.accepted ? '採用' : '見送り'} / 平均点差 ${evaluation.meanScoreDifference.toFixed(1)} / 採用 ${acceptedCount}回`
-          : '';
-        setTrainingProgress(finished
-          ? `✅ ${completed.toLocaleString()}局完了 (${elapsed.toFixed(1)}秒, ${speed.toFixed(0)}g/s)${checkpoint}`
-          : `⏹ ${completed.toLocaleString()}局で停止（未検証の候補のみ破棄・採用済みは保持）`);
-        setTrainingPercent(100);
-        return;
-      }
-
-      const toRun = Math.min(batchSize, count - completed, 1000 - (completed - checkpointAt));
-      const total = runLeagueTrainingBatch(initializeGame, { games: toRun, evaluateAfterBatch: false });
-      completed += toRun;
-      if (completed - checkpointAt === 1000) {
-        const result = finishTrainingCheckpoint(initializeGame);
-        if (result.accepted) acceptedCount++;
-        checkpointAt = completed;
-        checkpointSummary = `${completed.toLocaleString()}局時点: ${(result.score * 100).toFixed(0)}% / 平均点差 ${result.meanScoreDifference.toFixed(1)} / ${result.accepted ? '採用' : '見送り'}（採用${acceptedCount}回）`;
-        // Cancellation now rolls back only to this latest accepted policy.
-        if (completed < count) beginTrainingCheckpoint();
-      }
-
-      if (completed - lastUi >= uiInterval || completed >= count) {
-        lastUi = completed;
-        const pct = Math.round((completed / count) * 100);
-        setTrainingPercent(pct);
-        setTrainingGames(total);
-
-        const elapsed = (Date.now() - trainingStartTime.current) / 1000;
-        const speed = completed / Math.max(elapsed, 0.001);
-        const remaining = (count - completed) / Math.max(speed, 0.001);
-        setTrainingSpeed(`${speed.toFixed(0)} g/s`);
-        setTrainingProgress(
-          `${completed.toLocaleString()} / ${count.toLocaleString()} (${pct}%) — 残り${remaining < 60 ? `${Math.ceil(remaining)}秒` : `${Math.ceil(remaining / 60)}分`} — ${checkpointSummary}`
-        );
-      }
-
-      setTimeout(runBatch, 0);
+    let accepted = 0;
+    let summary = '';
+    const cleanup = () => {
+      trainingWorker.current?.terminate();
+      trainingWorker.current = null;
+      setIsTraining(false);
     };
-
-    setTimeout(runBatch, 0);
+    const fail = (message: string) => {
+      cleanup();
+      setTrainingProgress(`学習エラー: ${message}（検証済みの重みは保持）`);
+    };
+    try {
+      const worker = new TrainingWorker();
+      trainingWorker.current = worker;
+      worker.onerror = () => fail('Workerの実行に失敗しました');
+      worker.onmessageerror = () => fail('Workerの通信に失敗しました');
+      worker.onmessage = ({ data }: MessageEvent<TrainingMessage>) => {
+        if (trainingWorker.current !== worker) return;
+        if (data.type === 'error') { fail(data.message); return; }
+        if (data.type === 'done') {
+          cleanup();
+          const elapsed = (Date.now() - trainingStartTime.current) / 1000;
+          setTrainingProgress(`✅ ${count.toLocaleString()}局完了 (${elapsed.toFixed(1)}秒) / ${summary}`);
+          setTrainingPercent(100);
+          return;
+        }
+        const elapsed = (Date.now() - trainingStartTime.current) / 1000;
+        setTrainingPercent(Math.round(data.completed / count * 100));
+        setTrainingSpeed(`${(data.completed / Math.max(elapsed, 0.001)).toFixed(0)} g/s`);
+        if (data.type === 'checkpoint') {
+          const result = importWeights(data.weights);
+          if (!result.success) { fail(result.message); return; }
+          setTrainingGames(getTrainingInfo().count);
+          const e = data.evaluation;
+          if (e.accepted) accepted++;
+          summary = `${data.completed.toLocaleString()}局時点: ${e.wins}勝${e.losses}敗${e.draws}分 (${(e.score * 100).toFixed(0)}%) / 平均点差 ${e.meanScoreDifference.toFixed(1)} / ${e.accepted ? '採用' : '見送り'}（採用${accepted}回）`;
+        }
+        setTrainingProgress(`${data.completed.toLocaleString()} / ${count.toLocaleString()} ${data.type === 'progress' && data.validating ? '— 検証中（操作・停止できます）' : ''} / ${summary}`);
+      };
+      worker.postMessage({ count, weights: exportWeights() });
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const handleStopTraining = () => {
-    trainingRef.current = false;
+    trainingWorker.current?.terminate();
+    trainingWorker.current = null;
     setIsTraining(false);
+    setTrainingGames(getTrainingInfo().count);
+    setTrainingProgress('⏹ 停止しました（未検証の候補のみ破棄・検証済みの重みは保持）');
   };
 
   const handleResetWeights = () => {

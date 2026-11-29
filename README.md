@@ -70,9 +70,15 @@ pairs; promotion requires at least 55% match points and positive mean score
 difference. These are inexpensive training-policy games, **not** a measurement
 of the full hard-search AI. Fixed validation seeds can be overfit through repeated
 selection; independent seeds and full-search matches remain necessary before
-claiming a strength gain. Evaluation runs synchronously and can briefly pause
-the browser at checkpoint boundaries.
+claiming a strength gain. Browser training and evaluation run in an inline Web Worker, so checkpoint
+validation does not block the UI thread. Stop terminates the worker immediately;
+only validated checkpoints are imported and persisted on the main thread.
+Unmounting the setup screen also terminates its worker. The production build
+embeds the worker to preserve single-file deployment. Offline CLI evaluation
+remains synchronous.
 
 A local 1,000-game league smoke experiment produced 102W/91L/7D (52.75%, mean
 score difference +0.755), so the candidate was correctly not promoted. This is
 not evidence of a statistically established playing-strength improvement.
+
+For a staged deep-learning proposal, see [Neural AI plan](docs/neural-ai-plan.md).
