@@ -162,3 +162,15 @@ describe('gameEngine', () => {
     expect(next.players[0].score).toBeGreaterThanOrEqual(2);
   });
 });
+
+it('gray wall safely discards a completed line when every column conflicts', () => {
+  const state = emptyState();
+  state.variantGrayWall = true;
+  state.players[0].patternLines[0] = ['red'];
+  for (let column = 0; column < 5; column++) {
+    state.players[0].wall[1][column] = { color: 'red', placed: true };
+  }
+  const next = performTilingAndScoring(state);
+  expect(next.players[0].wall[0].every(cell => !cell.placed)).toBe(true);
+  expect(next.players[0].patternLines[0]).toEqual([null]);
+});

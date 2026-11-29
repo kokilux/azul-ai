@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initializeGame } from './gameEngine';
-import { getAIMoveAdvanced, runOneTrainingGame, runTrainingBatch, exportWeights, importWeights, resetWeights } from './aiEngine';
+import { getAIMoveAdvanced, runOneTrainingGame, runTrainingBatch, exportWeights, importWeights, resetWeights, withTrainingSeed, evaluateCheckpoint, getTrainingInfo, beginTrainingCheckpoint, finishTrainingCheckpoint, cancelTrainingCheckpoint } from './aiEngine';
 import { GameState, TileColor } from '../types/game';
 
 function emptyState(): GameState {
@@ -63,6 +63,47 @@ describe('aiEngine', () => {
     const res = importWeights(before);
     expect(res.success).toBe(true);
     resetWeights();
+    importWeights(before);
+  });
+});
+
+
+describe('training checkpoints', () => {
+  it('seeded simulation is reproducible and restores RNG even on exceptions', () => {
+    const original = Math.random;
+    const sequence = () => Array.from({ length: 10 }, () => Math.random());
+    expect(withTrainingSeed(42, sequence)).toEqual(withTrainingSeed(42, sequence));
+    expect(withTrainingSeed(43, sequence)).not.toEqual(withTrainingSeed(42, sequence));
+    expect(() => withTrainingSeed(1, () => { throw new Error('test'); })).toThrow('test');
+    expect(Math.random).toBe(original);
+  });
+
+  // Cheap terminal fixtures exercise all 200 evaluation games without search.
+  const terminalGame = () => {
+    const state = emptyState();
+    state.phase = 'game_over';
+    state.players[0].score = 10;
+    state.players[1].score = 10;
+    return state;
+  };
+
+  it('does not promote identical drawn candidates', () => {
+    const weights = getTrainingInfo().weights;
+    const result = evaluateCheckpoint(weights, weights, terminalGame);
+    expect(result).toMatchObject({ games: 200, draws: 200, score: 0.5, accepted: false, meanScoreDifference: 0 });
+  });
+
+  it('rejects a checkpoint and cancellation restores the last checkpoint', () => {
+    const before = exportWeights();
+    const original = getTrainingInfo().weights;
+    beginTrainingCheckpoint();
+    runTrainingBatch(1, initializeGame, false);
+    finishTrainingCheckpoint(terminalGame);
+    expect(getTrainingInfo().weights).toEqual(original);
+    beginTrainingCheckpoint();
+    runTrainingBatch(1, initializeGame, false);
+    cancelTrainingCheckpoint();
+    expect(getTrainingInfo().weights).toEqual(original);
     importWeights(before);
   });
 });

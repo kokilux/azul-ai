@@ -53,3 +53,26 @@ npm run dev
 
 - 生成物 `.tmp-pretrain/`, `.tmp-bench/` は `.gitignore` 対象です。
 - ルール変更時は `src/utils/gameEngine.test.ts` と `src/utils/aiEngine.test.ts` を更新してください。
+
+### Incremental training checkpoints
+
+Browser training and the offline pretrainer now evaluate every 1,000 training
+ games (and the final partial block). Accepted weights become the next block's
+baseline; rejected blocks are rolled back without undoing earlier promotions.
+Stopping browser training discards only the unvalidated block. The training
+counter records attempted games, not accepted improvements.
+
+Browser training uses the league curriculum (self-play, frozen pretrained and
+greedy opponents, plus gray-wall/special-factory variants). Updates use clipped
+errors and feature-norm scaling to limit oversized linear-value updates.
+Checkpoint validation uses 200 standard-rule games with seeded, seat-swapped
+pairs; promotion requires at least 55% match points and positive mean score
+difference. These are inexpensive training-policy games, **not** a measurement
+of the full hard-search AI. Fixed validation seeds can be overfit through repeated
+selection; independent seeds and full-search matches remain necessary before
+claiming a strength gain. Evaluation runs synchronously and can briefly pause
+the browser at checkpoint boundaries.
+
+A local 1,000-game league smoke experiment produced 102W/91L/7D (52.75%, mean
+score difference +0.755), so the candidate was correctly not promoted. This is
+not evidence of a statistically established playing-strength improvement.

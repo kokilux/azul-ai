@@ -76,7 +76,7 @@ const NUM_FEATURES = 117;
 // contribution modest makes early training stable while still letting a
 // better value function change the policy.
 const TRAINING_VALUE_WEIGHT = 3;
-const CHECKPOINT_EVALUATION_GAMES = 24;
+const CHECKPOINT_EVALUATION_GAMES = 200;
 const CHECKPOINT_ACCEPTANCE_RATE = 0.55;
 
 export interface CheckpointEvaluation {
@@ -86,6 +86,7 @@ export interface CheckpointEvaluation {
   draws: number;
   score: number;
   accepted: boolean;
+  meanScoreDifference: number;
 }
 
 let lastCheckpointEvaluation: CheckpointEvaluation | null = null;
@@ -1277,17 +1278,31 @@ function playEvaluationGame(
   }
   const candidateScore = state.players[candidatePlayerIndex].score;
   const baselineScore = state.players[1 - candidatePlayerIndex].score;
-  return candidateScore > baselineScore ? 1 : candidateScore < baselineScore ? -1 : 0;
+  return candidateScore - baselineScore;
 }
 
-function evaluateCheckpoint(
+/** Scoped to synchronous simulation; always restores the browser RNG. */
+export function withTrainingSeed<T>(seed: number, run: () => T): T {
+  const original = Math.random;
+  let value = seed >>> 0;
+  Math.random = () => {
+    value = (Math.imul(1664525, value) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+  try { return run(); } finally { Math.random = original; }
+}
+
+export function evaluateCheckpoint(
   candidateWeights: number[],
   baselineWeights: number[],
   initGame: (...args: any[]) => GameState,
 ): CheckpointEvaluation {
-  let wins = 0, losses = 0, draws = 0;
+  let wins = 0, losses = 0, draws = 0, scoreDifference = 0;
   for (let game = 0; game < CHECKPOINT_EVALUATION_GAMES; game++) {
-    const result = playEvaluationGame(candidateWeights, baselineWeights, game % 2, initGame);
+    // Identical seeded randomness for each pair, with learner seats swapped.
+    const result = withTrainingSeed(20261125 + Math.floor(game / 2), () =>
+      playEvaluationGame(candidateWeights, baselineWeights, game % 2, initGame));
+    scoreDifference += result;
     if (result > 0) wins++;
     else if (result < 0) losses++;
     else draws++;
@@ -1295,7 +1310,8 @@ function evaluateCheckpoint(
   const score = (wins + draws * 0.5) / CHECKPOINT_EVALUATION_GAMES;
   return {
     games: CHECKPOINT_EVALUATION_GAMES, wins, losses, draws, score,
-    accepted: score >= CHECKPOINT_ACCEPTANCE_RATE,
+    meanScoreDifference: scoreDifference / CHECKPOINT_EVALUATION_GAMES,
+    accepted: score >= CHECKPOINT_ACCEPTANCE_RATE && scoreDifference > 0,
   };
 }
 
@@ -1365,13 +1381,16 @@ export function runOneTrainingGame(
       const bootstrap = Math.pow(GAMMA, bootstrapSteps) * evaluateWithWeights(traj[nextIdx].f, currentWeights);
       target = 0.7 * mcTarget + 0.3 * bootstrap;
     }
-    const err = target - pred;
-    for (let i = 0; i < NUM_FEATURES; i++) currentWeights[i] += LR * err * f[i];
+    const err = Math.max(-20, Math.min(20, target - pred));
+    const norm = Math.max(1, f.reduce((sum, value) => sum + value * value, 0));
+    for (let i = 0; i < NUM_FEATURES; i++) {
+      currentWeights[i] += LR * err * f[i] / norm;
+    }
     lastSeen[pi] = t;
   }
 
   trainingCount++;
-  if (trainingCount % 10 === 0) saveWeights();
+  if (trainingCount % 10 === 0 && !trainingCheckpointBaseline) saveWeights();
   return { scores: finals, games: trainingCount };
 }
 

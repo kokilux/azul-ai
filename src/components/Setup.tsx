@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PlayerType, AIDifficulty } from '../types/game';
 import { cn } from '../utils/cn';
-import { beginTrainingCheckpoint, cancelTrainingCheckpoint, finishTrainingCheckpoint, runTrainingBatch, getTrainingInfo, getLastCheckpointEvaluation, resetWeights, exportWeights, importWeights } from '../utils/aiEngine';
+import { beginTrainingCheckpoint, cancelTrainingCheckpoint, finishTrainingCheckpoint, runLeagueTrainingBatch, getTrainingInfo, getLastCheckpointEvaluation, resetWeights, exportWeights, importWeights } from '../utils/aiEngine';
 import { initializeGame } from '../utils/gameEngine';
 
 interface SetupProps {
@@ -65,13 +65,19 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
     const uiInterval = count >= 10000 ? 500 : count >= 1000 ? 100 : batchSize;
     let completed = 0;
     let lastUi = 0;
+    let checkpointAt = 0;
+    let acceptedCount = 0;
+    let checkpointSummary = '';
 
     const runBatch = () => {
       if (completed >= count || !trainingRef.current) {
         const finished = completed >= count;
         setIsTraining(false);
         trainingRef.current = false;
-        if (finished) finishTrainingCheckpoint(initializeGame);
+        if (finished && completed > checkpointAt) {
+          const result = finishTrainingCheckpoint(initializeGame);
+          if (result.accepted) acceptedCount++;
+        }
         else cancelTrainingCheckpoint();
         const info = getTrainingInfo();
         setTrainingGames(info.count);
@@ -79,18 +85,26 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
         const elapsed = (Date.now() - trainingStartTime.current) / 1000;
         const speed = completed / Math.max(elapsed, 0.001);
         const checkpoint = evaluation
-          ? ` / 検証 ${evaluation.wins}勝${evaluation.losses}敗${evaluation.draws}分 (${(evaluation.score * 100).toFixed(0)}%) ${evaluation.accepted ? '採用' : '見送り'}`
+          ? ` / 検証 ${evaluation.wins}勝${evaluation.losses}敗${evaluation.draws}分 (${(evaluation.score * 100).toFixed(0)}%) ${evaluation.accepted ? '採用' : '見送り'} / 平均点差 ${evaluation.meanScoreDifference.toFixed(1)} / 採用 ${acceptedCount}回`
           : '';
         setTrainingProgress(finished
           ? `✅ ${completed.toLocaleString()}局完了 (${elapsed.toFixed(1)}秒, ${speed.toFixed(0)}g/s)${checkpoint}`
-          : `⏹ ${completed.toLocaleString()}局で停止（今回の候補は破棄）`);
+          : `⏹ ${completed.toLocaleString()}局で停止（未検証の候補のみ破棄・採用済みは保持）`);
         setTrainingPercent(100);
         return;
       }
 
-      const toRun = Math.min(batchSize, count - completed);
-      const total = runTrainingBatch(toRun, initializeGame, false);
+      const toRun = Math.min(batchSize, count - completed, 1000 - (completed - checkpointAt));
+      const total = runLeagueTrainingBatch(initializeGame, { games: toRun, evaluateAfterBatch: false });
       completed += toRun;
+      if (completed - checkpointAt === 1000) {
+        const result = finishTrainingCheckpoint(initializeGame);
+        if (result.accepted) acceptedCount++;
+        checkpointAt = completed;
+        checkpointSummary = `${completed.toLocaleString()}局時点: ${(result.score * 100).toFixed(0)}% / 平均点差 ${result.meanScoreDifference.toFixed(1)} / ${result.accepted ? '採用' : '見送り'}（採用${acceptedCount}回）`;
+        // Cancellation now rolls back only to this latest accepted policy.
+        if (completed < count) beginTrainingCheckpoint();
+      }
 
       if (completed - lastUi >= uiInterval || completed >= count) {
         lastUi = completed;
@@ -103,7 +117,7 @@ export const Setup: React.FC<SetupProps> = ({ onStartGame, onOpenRules }) => {
         const remaining = (count - completed) / Math.max(speed, 0.001);
         setTrainingSpeed(`${speed.toFixed(0)} g/s`);
         setTrainingProgress(
-          `${completed.toLocaleString()} / ${count.toLocaleString()} (${pct}%) — 残り${remaining < 60 ? `${Math.ceil(remaining)}秒` : `${Math.ceil(remaining / 60)}分`}`
+          `${completed.toLocaleString()} / ${count.toLocaleString()} (${pct}%) — 残り${remaining < 60 ? `${Math.ceil(remaining)}秒` : `${Math.ceil(remaining / 60)}分`} — ${checkpointSummary}`
         );
       }
 
