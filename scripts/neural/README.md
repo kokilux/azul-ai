@@ -83,3 +83,19 @@ the enhanced search, with linear and neural evaluators respectively. An omitted
 `--scale` now respects a model's `valueScale` field, matching browser inference.
 The previously started long-running loop keeps its loaded legacy bundle; its
 results must not be relabelled as enhanced-search results.
+
+To continue the improvement loop for the **new** search without overwriting a
+running legacy experiment's bundle, add `--enhanced`, use a new output directory
+and a disjoint seed range:
+
+```sh
+OPENBLAS_NUM_THREADS=1 .venv/bin/python scripts/neural/improve.py \
+  --data .experiments/neural/teacher-v2.jsonl --enhanced \
+  --initial-model artifacts/neural/candidate.json --initial-scale .25 \
+  --out .experiments/improvement-enhanced --seed 12000000 --rounds 0 --test-games 100
+```
+
+Enhanced loops build to a separate `.tmp-neural-enhanced/` directory. Both modes
+keep the linear comparison baseline on legacy search; status records which
+candidate search is being tested. Do not compare overlapping/running results as
+finished evaluations.

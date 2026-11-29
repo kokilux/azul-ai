@@ -14,6 +14,7 @@ import time
 
 p = argparse.ArgumentParser()
 p.add_argument('--data', required=True)
+p.add_argument('--enhanced', action='store_true', help='Evaluate the enhanced candidate search, keeping legacy baseline')
 p.add_argument('--initial-model', help='Optional already-developed candidate to test in round zero')
 p.add_argument('--initial-scale', type=float, default=.25)
 p.add_argument('--out', default='.experiments/improvement')
@@ -41,13 +42,14 @@ if state_path.exists():
     history = previous.get('history', [])
 
 # Compile once; child processes load their own frozen baseline and model.
-subprocess.run(['npx', 'vite', 'build', '--ssr', 'scripts/neural/experiment.ts', '--outDir', '.tmp-neural', '--emptyOutDir'], check=True)
-base = ['node', '.tmp-neural/experiment.js']
+bundle = '.tmp-neural-enhanced' if a.enhanced else '.tmp-neural'
+subprocess.run(['npx', 'vite', 'build', '--ssr', 'scripts/neural/experiment.ts', '--outDir', bundle, '--emptyOutDir'], check=True)
+base = ['node', f'{bundle}/experiment.js', '--enhanced', 'true' if a.enhanced else 'false']
 env = {**os.environ, 'OPENBLAS_NUM_THREADS': '1'}
 
 def status(phase, **extra):
     payload = {'phase': phase, 'round': round_index, 'dataset': str(data),
-               'targetReached': False, 'history': history, 'updatedAtUnix': time.time(), **extra}
+               'targetReached': False, 'enhancedSearch': a.enhanced, 'history': history, 'updatedAtUnix': time.time(), **extra}
     tmp = state_path.with_suffix('.tmp')
     tmp.write_text(json.dumps(payload, indent=2))
     tmp.replace(state_path)

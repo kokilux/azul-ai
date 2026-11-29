@@ -12,3 +12,5 @@ coverage
 __pycache__/
 
 .tmp-strength/
+
+.tmp-neural-enhanced/
