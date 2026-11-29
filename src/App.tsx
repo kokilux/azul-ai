@@ -223,7 +223,7 @@ export default function App() {
       {/* Main Content */}
       <main className="relative flex-1 p-3 md:p-4 lg:p-5 flex flex-col xl:flex-row gap-4 xl:gap-5 max-w-[1800px] mx-auto w-full xl:max-h-[calc(100vh-76px)]">
         {/* Left Column */}
-        <div className="flex flex-col gap-4 min-w-0 xl:w-[320px] 2xl:w-[360px] xl:flex-none xl:overflow-y-auto xl:pr-1">
+        <div className="flex flex-col gap-4 min-w-0 xl:w-[400px] 2xl:w-[480px] xl:flex-none xl:overflow-y-auto xl:pr-1">
           {/* Phase Banner */}
           <div className="relative overflow-hidden rounded-2xl p-4 md:p-5 border border-white/10 bg-white/[0.04] backdrop-blur-md shadow-xl">
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-transparent to-cyan-500/10" />
