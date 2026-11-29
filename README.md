@@ -118,3 +118,15 @@ row/column totals. Gray-wall placeholders use the explicit game variant rather
 than guessing from a cell colour. Compact 24px tiles and a narrower factory pane
 keep both boards side by side on desktop; narrow screens can scroll inside an
 individual board without squeezing away occupancy indicators.
+
+### Neural champion ladder (two successive >90% goals)
+
+Factories now have 440px desktop / 520px wide-screen width. The new
+[generational training controller](scripts/neural/GENERATIONS.md) freezes the
+current **neural** model, combines exploration/search self-play, a historical
+opponent league, bounded replay and optional value distillation, and requires
+>90% in **two disjoint 100-game full-budget tests per generation** before moving
+on to beat that winner. This replaces the earlier >80%-vs-linear experiment.
+No >90% generation has been established yet; a first distillation trial lost
+17–23 against the current neural model and was correctly rejected. The bundled
+model remains unchanged while the new `.experiments/generations-90/` run works.

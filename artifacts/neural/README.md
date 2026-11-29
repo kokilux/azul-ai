@@ -88,3 +88,12 @@ Changes include mover-relative opponent ordering, exact state keys (blue/black,
 floor markers, special factories), full legal candidates near round end and
 rejection of timed-out partial search iterations. Human playing strength is not
 established by these automated matches.
+
+## Neural-vs-neural >90% generation experiment
+
+The current bundled model is the frozen generation-zero reference for
+`scripts/neural/generations.py`. No new generation is claimed yet. An initial
+20%-distillation trial (`value-distilled-rejected.json`) lost 17–23 to this
+neural reference in a 40-game short-budget check; its report is
+`results/rejected-distillation-vs-neural-40.json`. It is not the shipped model.
+See `scripts/neural/GENERATIONS.md` for the active two-generation experiment.

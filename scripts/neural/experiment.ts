@@ -31,7 +31,13 @@ const modelText = modelPath ? readFileSync(modelPath, 'utf8') : '';
 const model = modelText ? validateNeuralModel(JSON.parse(modelText)) : undefined;
 const candidate: SearchExperiment = { model, timeMs, maxDepth, enhanced: arg('enhanced', 'false') === 'true',
   neuralScale: Number(arg('scale', String(model?.valueScale ?? 1))), neuralBlend: Number(arg('blend', '1')) };
-const baseline = { timeMs, maxDepth };
+const opponentPath = arg('opponent-model', '');
+const opponentText = opponentPath ? readFileSync(opponentPath, 'utf8') : '';
+const opponentModel = opponentText ? validateNeuralModel(JSON.parse(opponentText)) : undefined;
+const opponentHash = opponentText ? createHash('sha256').update(opponentText).digest('hex') : null;
+const baseline: SearchExperiment = { timeMs, maxDepth, model: opponentModel,
+  enhanced: opponentModel ? arg('opponent-enhanced', 'true') === 'true' : false,
+  neuralScale: opponentModel?.valueScale ?? 1 };
 // Weight export includes a timestamp: record the actual fixed weights separately.
 const baselinePath = arg('baseline', 'artifacts/neural/baseline-linear.json');
 const baselineImported = importWeights(readFileSync(baselinePath, 'utf8'));
@@ -98,7 +104,7 @@ for (let game = 0; game < games; game++) {
       winRate: p, matchPointRate: (wins + 0.5 * draws) / n,
       wilson95: [center - margin, center + margin], meanScoreDifference: diffSum / n,
       timeMs, maxDepth, enhanced: candidate.enhanced, scale: candidate.neuralScale, blend: candidate.neuralBlend,
-      weightHash, modelHash, engineHash, elapsedSeconds: (Date.now() - started) / 1000, records }, null, 2));
+      weightHash, modelHash, opponentHash, opponentEnhanced: baseline.enhanced, engineHash, elapsedSeconds: (Date.now() - started) / 1000, records }, null, 2));
   }
 }
-if (mode === 'collect') writeFileSync(`${out}.meta.json`, JSON.stringify({ protocol, games, startSeed, timeMs, maxDepth, weightHash, engineHash }));
+if (mode === 'collect') writeFileSync(`${out}.meta.json`, JSON.stringify({ protocol, games, startSeed, timeMs, maxDepth, weightHash, modelHash, opponentHash, engineHash }));

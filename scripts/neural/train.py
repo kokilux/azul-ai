@@ -16,35 +16,63 @@ p.add_argument('--epochs', type=int, default=100)
 p.add_argument('--seed', type=int, default=42)
 p.add_argument('--turn-feature', action='store_true')
 p.add_argument('--residual', action='store_true')
+p.add_argument('--teacher', help='Frozen neural teacher for outcome/value distillation')
+p.add_argument('--distill', type=float, default=0)
 p.add_argument('--lr', type=float, default=0.001)
 a = p.parse_args()
 if not 1 <= a.hidden <= 256 or a.epochs < 1 or not 0 < a.lr <= 1:
     p.error('Invalid hidden width, epochs or learning rate')
 rng = np.random.default_rng(a.seed)
-rows = [json.loads(line) for line in Path(a.data).read_text().splitlines() if line]
-seeds = np.array(sorted(set(r['seed'] for r in rows)))
+# Stream into compact arrays instead of retaining millions of Python float objects.
+# Bounded replay can contain hundreds of thousands of positions on a 4GB worker.
+with open(a.data) as source:
+    row_count = sum(1 for line in source if line.strip())
+x = np.empty((row_count, 234), dtype=np.float32)
+y = np.empty((row_count, 1), dtype=np.float32)
+row_seeds = np.empty(row_count, dtype=np.int64)
+with open(a.data) as source:
+    position = 0
+    for line in source:
+        if not line.strip(): continue
+        row = json.loads(line)
+        if len(row['x']) != 234: raise ValueError('Expected 234 collected features')
+        x[position] = row['x']; y[position,0] = row['y']; row_seeds[position] = row['seed']
+        position += 1
+seeds = np.unique(row_seeds)
 if len(seeds) < 10:
     raise ValueError('Need at least ten distinct game seeds')
 rng.shuffle(seeds)
-valid_seeds = set(seeds[:max(2, len(seeds)//5)].tolist())
-x = np.asarray([r['x'] for r in rows], dtype=np.float32)
+valid_seeds = seeds[:max(2, len(seeds)//5)]
 # Collection records the acting player's perspective, so its turn indicator is +1.
 if a.turn_feature:
     x = np.concatenate([x, np.ones((len(x), 1), dtype=np.float32)], axis=1)
 if x.ndim != 2 or x.shape[1] != (235 if a.turn_feature else 234) or not np.isfinite(x).all():
     raise ValueError('Invalid training feature array')
-y = np.asarray([r['y'] for r in rows], dtype=np.float32).reshape(-1, 1)
 if not np.isfinite(y).all():
     raise ValueError('Non-finite training targets')
+if not 0 <= a.distill <= 1 or (a.distill and not a.teacher):
+    p.error('Distillation requires a teacher and a weight in [0,1]')
+if a.teacher and a.distill:
+    teacher = json.loads(Path(a.teacher).read_text())
+    teacher_input = x[:, :len(teacher['mean'])]
+    activation = np.clip((teacher_input - np.array(teacher['mean'], dtype=np.float32)) / np.array(teacher['std'], dtype=np.float32), -10, 10)
+    for index, layer in enumerate(teacher['layers']):
+        activation = activation @ np.array(layer['weights'], dtype=np.float32).T + np.array(layer['bias'], dtype=np.float32)
+        if index < len(teacher['layers']) - 1:
+            activation = np.maximum(activation, 0)
+    if teacher.get('residualScoreDifference'):
+        activation += 100 * (x[:,0:1] - x[:,117:118])
+    y = (1-a.distill) * y + a.distill * activation.astype(np.float32)
 if a.residual:
     y -= 100 * (x[:,0:1] - x[:,117:118])
-valid = np.asarray([r['seed'] in valid_seeds for r in rows])
+valid = np.isin(row_seeds, valid_seeds)
 # Seat-swap augmentation makes the target explicitly antisymmetric.
 train_x, train_y = x[~valid], y[~valid]
 swapped = np.concatenate([train_x[:,117:234], train_x[:,:117]], axis=1)
 if a.turn_feature:
     swapped = np.concatenate([swapped, -train_x[:,234:235]], axis=1)
 train_x = np.concatenate([train_x, swapped])
+del swapped
 train_y = np.concatenate([train_y, -train_y])
 mean = train_x.mean(axis=0)
 std = np.maximum(train_x.std(axis=0), 0.05)
@@ -108,6 +136,7 @@ model = {'version': 1, 'featureSchema': 'azul-relative-235-v2' if a.turn_feature
          'mean': mean.tolist(), 'std': std.tolist(),
          'layers': [{'weights': wi.T.tolist(), 'bias': bi.ravel().tolist()} for wi, bi in zip(w,b)],
          'metadata': {'datasetSha256': hashlib.sha256(Path(a.data).read_bytes()).hexdigest(),
+                      'distillationWeight': a.distill, 'teacherSha256': hashlib.sha256(Path(a.teacher).read_bytes()).hexdigest() if a.teacher else None,
                       'bestEpoch': best_epoch, 'optimizer': 'Adam', 'loss': 'Huber',
                       'trainingRows': int((~valid).sum()), 'validationRows': int(valid.sum()),
                       'gameSeeds': len(seeds), 'hidden': a.hidden, 'seed': a.seed,
