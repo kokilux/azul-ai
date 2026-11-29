@@ -79,3 +79,13 @@ npm run neural:experiment -- --mode eval --games 100 --seed 50000000 \
   --ms 1200 --depth 9 --enhanced true --model path/to/challenger.json \
   --opponent-model path/to/frozen-champion.json --out .experiments/match.json
 ```
+
+## Faster, resumable execution
+
+The controller now defaults to two collection workers (`--workers 2`), reuses
+checksummed completed 20-game shards, and reports chunk progress. Training uses
+10-epoch validation patience. Matching complete fitting/development/test stages
+are cached; incomplete stages are never mistaken for passing gates. The old
+monolithic local collector was stopped with 175 completed games preserved.
+See [RUNNING.md](RUNNING.md) for measured speed, the workspace-gap diagnosis and
+the independent hosted-runner workflow. Automatic continuation is opt-in there.

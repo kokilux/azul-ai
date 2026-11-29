@@ -1,0 +1,93 @@
+name: Neural training
+on:
+  workflow_dispatch:
+    inputs:
+      resume_run:
+        description: Previous run ID to restore (blank starts fresh)
+        type: string
+        default: ''
+      auto_continue:
+        description: Continue in another bounded job until the two-generation target
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: neural-training
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESUME_RUN: ${{ inputs.resume_run }}
+      AUTO_CONTINUE: ${{ inputs.auto_continue }}
+      TRAINING_REF: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          python -m pip install -r scripts/neural/requirements.txt
+      - name: Restore trusted training checkpoint
+        if: inputs.resume_run != ''
+        run: |
+          [[ "$RESUME_RUN" =~ ^[0-9]+$ ]] || exit 1
+          WORKFLOW_PATH=$(gh api "repos/$GH_REPO/actions/runs/$RESUME_RUN" --jq '.path')
+          [[ "$WORKFLOW_PATH" == '.github/workflows/neural-training.yml' ]] || exit 1
+          gh run download "$RESUME_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
+          mkdir -p .experiments/cloud
+          tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/cloud
+      - name: Train with bounded active runtime
+        id: learning
+        run: |
+          set +e
+          timeout --signal=INT --kill-after=30s 16200s python scripts/neural/cloud_run.py --workers 2
+          STATUS=$?
+          set -e
+          if [[ "$STATUS" != 0 && "$STATUS" != 124 && "$STATUS" != 130 ]]; then exit "$STATUS"; fi
+          # Unknown failures (including OOM/137) stop instead of retrying forever.
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          state = Path('.experiments/cloud/run/status.json')
+          data = json.loads(state.read_text()) if state.exists() else {}
+          phase = data.get('phase', 'bootstrap')
+          keep = not data.get('completed', False) and phase != 'error'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f'continue={str(keep).lower()}\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Neural training\n```json\n'+json.dumps(data,indent=2)+'\n```\n')
+          PY
+      - name: Pack checkpoint even on interruption
+        if: always() && !cancelled()
+        run: |
+          mkdir -p .experiments/cloud
+          tar -czf neural-checkpoint.tar.gz -C .experiments/cloud .
+      - name: Save checkpoint and match reports
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-training-checkpoint
+          path: neural-checkpoint.tar.gz
+          retention-days: 1
+          compression-level: 0
+      - name: Continue from this checkpoint
+        if: success() && !cancelled() && inputs.auto_continue && steps.learning.outputs.continue == 'true'
+        run: |
+          gh workflow run neural-training.yml --ref "$TRAINING_REF" \
+            -f resume_run="${{ github.run_id }}" -f auto_continue=true

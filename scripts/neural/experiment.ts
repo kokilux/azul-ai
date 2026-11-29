@@ -52,9 +52,12 @@ if (!Number.isFinite(candidate.neuralScale) || candidate.neuralScale! <= 0 ||
     !Number.isFinite(candidate.neuralBlend) || candidate.neuralBlend! < 0 || candidate.neuralBlend! > 1) throw new Error('Invalid scale/blend');
 if (mode === 'collect' && existsSync(out)) throw new Error('Collection output already exists; choose a new file');
 const started = Date.now();
+const startedCpu = process.cpuUsage();
 let wins = 0, losses = 0, draws = 0, diffSum = 0;
 const records: unknown[] = [];
 for (let game = 0; game < games; game++) {
+  const gameStarted = Date.now();
+  const gameCpu = process.cpuUsage();
   const candidateSeat = game % 2;
   const seed = startSeed + Math.floor(game / 2);
   const result = withTrainingSeed(seed, () => {
@@ -84,17 +87,21 @@ for (let game = 0; game < games; game++) {
     if (state.phase !== 'game_over') throw new Error(`Incomplete game seed=${seed}`);
     const scores = state.players.map(p => p.score);
     if (mode === 'collect') {
-      for (const sample of trajectory) {
-        appendFileSync(out, JSON.stringify({ game, seed, ...sample,
-          y: scores[sample.player] - scores[1 - sample.player] }) + '\n');
-      }
+      const lines = trajectory.map(sample => JSON.stringify({ game, seed, ...sample,
+        y: scores[sample.player] - scores[1 - sample.player] })).join('\n');
+      appendFileSync(out, lines + '\n');
     }
     return { scores, turns, seed, candidateSeat, difference: scores[candidateSeat] - scores[1 - candidateSeat] };
   });
   if (result.difference > 0) wins++; else if (result.difference < 0) losses++; else draws++;
   diffSum += result.difference;
   records.push(result);
-  console.log(JSON.stringify({ game: game + 1, ...result, wins, losses, draws,
+  const cpu = process.cpuUsage(startedCpu);
+  const perGameCpu = process.cpuUsage(gameCpu);
+  console.log(JSON.stringify({ cpuSeconds: Math.max(0, cpu.user + cpu.system) / 1e6,
+    cpuCounterReset: cpu.user < 0 || cpu.system < 0 || perGameCpu.user < 0 || perGameCpu.system < 0,
+    gameCpuSeconds: Math.max(0, perGameCpu.user + perGameCpu.system) / 1e6,
+    gameWallSeconds: (Date.now() - gameStarted) / 1000, game: game + 1, ...result, wins, losses, draws,
     elapsedSeconds: (Date.now() - started) / 1000 }));
   if (mode !== 'collect') {
     const n = game + 1, p = wins / n, z = 1.96;

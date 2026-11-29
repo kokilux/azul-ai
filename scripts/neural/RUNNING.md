@@ -1,0 +1,90 @@
+# Long-running training: diagnosis, acceleration and hosted execution
+
+## What was slow
+
+The old local collector was not deadlocked. While observed actively, the Node
+process consumed about 97% of one CPU. Its first 175 completed games reported
+3,740.495 seconds of wall time, but four inter-game intervals alone were
+799.503, 669.844, 1,590.631 and 394.228 seconds (92.3% of that time). Ordinary
+intervals below 10 seconds had a median of 2.1255 seconds. This strongly suggests
+workspace suspension/resume or clock discontinuities, not merely expensive
+search. The host's internal suspension state is not exposed, so the precise
+mechanism is not proven. Keeping a process alive in the sandbox does **not**
+guarantee that it receives CPU while the workspace is inactive.
+
+The 175 completed games were copied to
+`.experiments/speed-diagnosis/preserved-collection.jsonl` before stopping the old
+collector. No incomplete results were promoted or labelled completed training.
+
+## Changes and actual measurements
+
+- Two independent collection processes use two CPU cores, with unchanged
+  80ms/depth-3 search and paired seeds. Full-budget validation stays sequential
+  at 1,200ms/adaptive-depth 4–9: the acceptance bar is not weakened.
+- Collect in 20-game chunks. Completed shards carry model, opponent, code,
+  seed/budget metadata and a data checksum. A corrupt/incomplete shard is
+  regenerated; finished shards survive interruption. Model/code/config changes
+  reject stale caches. Seed ordering is deterministic when assembling replay.
+- On 40 actual collection games: one process **56.96s**, two **28.84s**
+  (**1.97x**). Repeating the completed two-worker collection reused all 40 games
+  in **0.008s**, without replaying them. These small CPU benchmarks are not a
+  guarantee of identical throughput on another machine.
+- Pure-neural inference skips redundant linear feature extraction; the value
+  formula is unchanged. The wall-clock search can use the time saved for more
+  work, so move sequences need not be identical.
+- Training stops after 10 epochs without improved validation loss and retains
+  the best epoch. A smoke run stopped after 12/60 epochs, retaining epoch 2.
+  Patience is a training efficiency tradeoff, not evidence of stronger play.
+- Completed fitting and evaluation stages are reused only when input/model/
+  opponent/code/settings match. Partial validation matches are **not** treated
+  as complete: that individual match series restarts, while completed preceding
+  series can be reused.
+- Progress includes completed/reused collection games and session time. Game
+  logs separate CPU and wall time and flag CPU counter resets. Wall-minus-CPU
+  time alone cannot distinguish suspension, scheduling and I/O.
+
+Machine-readable measurements: `artifacts/neural/results/speed-diagnosis.json`.
+
+## Hosted compute instead of waiting for a sandbox
+
+`.github/workflows/neural-training.yml` is a manually dispatched standard Ubuntu
+CPU job. It generates its own neural self-play bootstrap dataset, so it does not
+rely on ignored files that exist only in the Arena workspace. The repository is
+public; standard hosted runner availability/quotas and artifact storage limits
+still apply. No GPU or paid larger runner is requested.
+
+```sh
+gh workflow run neural-training.yml --ref <current-working-branch> \
+  -f auto_continue=true
+# Inspect the actual run and its live logs, not the sandbox process list:
+gh run list --workflow neural-training.yml
+gh run view <run-id> --log
+```
+
+Each job has a 4.5-hour soft runtime budget (less than the 350-minute job cap),
+then saves a compressed checkpoint artifact. If explicitly enabled with
+`auto_continue=true`, a successful budget-limited run dispatches the next bounded
+job with its own run ID as the checkpoint source. This continues toward the
+existing two-generation, two-independent-tests, strict >90% goal. Fatal errors,
+unknown kills/OOM, configuration mismatch and user cancellation stop the chain;
+they are not silently retried as if learning succeeded. No model is auto-deployed.
+
+The workflow serializes training jobs. Checkpoints contain simulated game data,
+weights, logs and reports—not repository credentials. Artifacts retain for one
+day to limit storage; download important promoted models before expiration.
+Restore is restricted to artifacts from this repository's training workflow.
+
+To resume manually, run the workflow with `resume_run=<prior-run-id>` and the same
+source configuration. Stage caches prevent completed work being discarded.
+Model/search/trainer source changes are detected; incompatible checkpoints stop
+rather than silently changing the benchmark. Workspace paths are relocated on
+restore. Stop by cancelling the active Actions run (and any already queued
+continuation); disabling the workflow also prevents future dispatches.
+
+## Acceptance conditions are unchanged
+
+Both candidate and frozen neural champion get the same 1,200ms search budget.
+Generation 1 requires strict >90% wins in two complete disjoint 100-game tests;
+only then does that winner become the reference for generation 2. Faster
+collection, early stopping and successful workflow execution **do not** imply a
+strength gain or completion of this goal. See `GENERATIONS.md` for methodology.

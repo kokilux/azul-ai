@@ -1,0 +1,50 @@
+{
+  "diagnosis": {
+    "completedGames": 175,
+    "wallSeconds": 3740.495,
+    "ordinaryIntervalMedianSeconds": 2.1254999999999997,
+    "largeIntervalsSeconds": [
+      799.503,
+      669.844,
+      1590.631,
+      394.228
+    ],
+    "largeIntervalShare": 0.923462269031238,
+    "interpretation": "Long execution gaps dominate; host suspension/resume or clock discontinuities suspected, not proven by API. Active process observed CPU-bound, not deadlocked."
+  },
+  "collectionBenchmark": {
+    "1": {
+      "games": 40,
+      "resumedGames": 0,
+      "seconds": 56.958685264999986
+    },
+    "2": {
+      "games": 40,
+      "resumedGames": 0,
+      "seconds": 28.842414077000285
+    },
+    "resume": {
+      "games": 40,
+      "resumedGames": 40,
+      "seconds": 0.008345501999883709
+    }
+  },
+  "speedup": 1.9748237825356085,
+  "conditions": {
+    "games": 40,
+    "seed": 60000000,
+    "timeMs": 80,
+    "depth": 3,
+    "model": "artifacts/neural/candidate.json",
+    "opponent": "same neural model",
+    "chunkGames": 20
+  },
+  "trainingSmoke": {
+    "requestedEpochs": 60,
+    "completedEpochs": 12,
+    "bestEpoch": 2,
+    "patience": 10,
+    "bestValidationRMSEPoints": 14.074722488540406
+  },
+  "strengthClaim": null
+}
