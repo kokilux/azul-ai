@@ -4,7 +4,7 @@ import { cn } from '../utils/cn';
 
 interface TileProps {
   color: TileColor | 'first' | 'empty' | 'special_5';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   interactive?: boolean;
   selected?: boolean;
   onClick?: () => void;
@@ -20,6 +20,7 @@ export const Tile: React.FC<TileProps> = ({
   count,
 }) => {
   const sizeClasses = {
+    xs: 'w-6 h-6 text-[10px] font-bold rounded-sm',
     sm: 'w-7 h-7 text-xs font-bold rounded-sm',
     md: 'w-10 h-10 text-sm font-bold rounded',
     lg: 'w-14 h-14 text-lg font-bold rounded-md',
@@ -30,7 +31,7 @@ export const Tile: React.FC<TileProps> = ({
       <div
         className={cn(
           sizeClasses[size],
-          'bg-slate-100 border border-slate-200 border-dashed transition-all'
+          'bg-slate-950/70 border border-slate-400/50 border-dashed transition-all shadow-inner'
         )}
       />
     );

@@ -29,8 +29,8 @@ mkdirSync(dirname(out), { recursive: true });
 const modelPath = arg('model', '');
 const modelText = modelPath ? readFileSync(modelPath, 'utf8') : '';
 const model = modelText ? validateNeuralModel(JSON.parse(modelText)) : undefined;
-const candidate: SearchExperiment = { model, timeMs, maxDepth,
-  neuralScale: Number(arg('scale', '1')), neuralBlend: Number(arg('blend', '1')) };
+const candidate: SearchExperiment = { model, timeMs, maxDepth, enhanced: arg('enhanced', 'false') === 'true',
+  neuralScale: Number(arg('scale', String(model?.valueScale ?? 1))), neuralBlend: Number(arg('blend', '1')) };
 const baseline = { timeMs, maxDepth };
 // Weight export includes a timestamp: record the actual fixed weights separately.
 const baselinePath = arg('baseline', 'artifacts/neural/baseline-linear.json');
@@ -97,7 +97,7 @@ for (let game = 0; game < games; game++) {
     writeFileSync(out, JSON.stringify({ protocol, mode, games: n, startSeed, wins, losses, draws,
       winRate: p, matchPointRate: (wins + 0.5 * draws) / n,
       wilson95: [center - margin, center + margin], meanScoreDifference: diffSum / n,
-      timeMs, maxDepth, scale: candidate.neuralScale, blend: candidate.neuralBlend,
+      timeMs, maxDepth, enhanced: candidate.enhanced, scale: candidate.neuralScale, blend: candidate.neuralBlend,
       weightHash, modelHash, engineHash, elapsedSeconds: (Date.now() - started) / 1000, records }, null, 2));
   }
 }

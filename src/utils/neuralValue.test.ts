@@ -67,3 +67,47 @@ for (const file of ['value-v1-residual', 'value-v3-turn']) {
     });
   });
 }
+
+it('keeps the hard level linear even after loading a custom neural model', async () => {
+  const engine = await import('./aiEngine');
+  const values = await import('./neuralValue');
+  const { vi } = await import('vitest');
+  const prediction = vi.spyOn(values, 'predictNeuralValue');
+  try {
+    engine.loadExperimentalNeuralModel(JSON.stringify(model()));
+    const state = initializeGame(['a','b'], ['ai','ai'], ['hard','hard'], false, false);
+    state.plates.forEach(p => { p.tiles = []; });
+    state.plates[0].tiles = ['red', 'blue'];
+    state.bag = []; state.discardPile = [];
+    engine.getAIMoveAdvanced(state);
+    expect(prediction).not.toHaveBeenCalled();
+    prediction.mockClear();
+    state.players[state.currentPlayerIndex].aiDifficulty = 'neural';
+    const selected = engine.getAIMoveAdvanced(state);
+    expect(prediction).toHaveBeenCalled();
+    expect(generateAllMoves(state, state.currentPlayerIndex)).toContainEqual(expect.objectContaining({ source: selected.source, color: selected.color, targetRowIndex: selected.targetRowIndex }));
+  } finally {
+    prediction.mockRestore();
+    engine.clearExperimentalNeuralModel();
+  }
+});
+
+it('uses the bundled neural model without imports and falls back for unsupported rules', async () => {
+  const engine = await import('./aiEngine');
+  const values = await import('./neuralValue');
+  const { vi } = await import('vitest');
+  engine.clearExperimentalNeuralModel();
+  const prediction = vi.spyOn(values, 'predictNeuralValue');
+  try {
+    const state = initializeGame(['a','b'], ['ai','ai'], ['neural','neural'], false, false);
+    state.plates.forEach(p => { p.tiles = []; });
+    state.plates[0].tiles = ['red', 'blue'];
+    state.bag = []; state.discardPile = [];
+    engine.getAIMoveAdvanced(state);
+    expect(prediction).toHaveBeenCalled();
+    prediction.mockClear();
+    state.variantSpecialFactories = true;
+    engine.getAIMoveAdvanced(state);
+    expect(prediction).not.toHaveBeenCalled();
+  } finally { prediction.mockRestore(); }
+});

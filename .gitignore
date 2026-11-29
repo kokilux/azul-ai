@@ -10,3 +10,5 @@ coverage
 
 .experiments-*.log
 __pycache__/
+
+.tmp-strength/

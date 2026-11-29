@@ -39,7 +39,8 @@ verify inference agreement within 0.001 points.
   `full-budget-test.json`. Do not treat the pilot as a completed 100-game test.
 
 Only two-player standard Azul is covered. The browser falls back to the existing
-linear AI for variants or 3–4 players. Browser TD/league learning remains linear;
+linear AI for variants or 3–4 players. The separate 深層学習 level uses the bundled candidate without manual import.
+Custom imports affect only that level, not 最強. Browser TD/league learning remains linear;
 neural fitting is offline and does not modify its weights.
 
 ## Data provenance
@@ -65,3 +66,25 @@ The model input excludes hidden bag/discard order. The inherited search engine
 still simulates engine refills from the state, identically for baseline and
 candidate; these experiments do not fix that pre-existing hidden-information
 search limitation.
+
+
+## Enhanced search follow-up
+
+The runtime now separates 最強 (linear) and 深層学習 (bundled neural) and improves
+their search. The checked-in full-budget pilot above is still a **legacy-search**
+result, not evidence for this changed search. New reports preserve both successful
+and rejected short-budget experiments:
+
+- `results/legacy-short-budget-100.json`: 76W/24L, +13.32 mean points.
+- `results/enhanced-short-budget-100.json`: 80W/20L, +16.77 mean points.
+- Both use new seeds starting 7,000,000, 30 ms/turn and depth 2 against the same
+  frozen legacy linear baseline; neither is a full-production-budget result.
+- `results/rejected-no-root-prior-40.json`: removing the calibrated root heuristic
+  performed poorly (16W/23L/1D) and was **not** shipped. Restoring calibration and
+  correcting alpha bounds was retained. Development runs are not independent
+  confirmation; the 100-game seed range differs from the 40-game tuning range.
+
+Changes include mover-relative opponent ordering, exact state keys (blue/black,
+floor markers, special factories), full legal candidates near round end and
+rejection of timed-out partial search iterations. Human playing strength is not
+established by these automated matches.

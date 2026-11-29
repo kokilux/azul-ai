@@ -6,7 +6,7 @@ export interface Tile {
 }
 
 export type PlayerType = 'human' | 'ai';
-export type AIDifficulty = 'easy' | 'normal' | 'hard';
+export type AIDifficulty = 'easy' | 'normal' | 'hard' | 'neural';
 
 /** Items that can appear on the floor line: tiles, first-player marker, or special-5 shield. */
 export type FloorItem = TileColor | 'first' | 'special_5';

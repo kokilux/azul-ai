@@ -86,9 +86,11 @@ For a staged deep-learning proposal, see [Neural AI plan](docs/neural-ai-plan.md
 ### Experimental neural value model
 
 A real offline-trained 2-hidden-layer MLP can now replace the hard AI's leaf
-value evaluator **as an opt-in experiment** for two-player standard games.
-Upload `artifacts/neural/candidate.json` under “実験ニューラル評価関数” on setup;
-use the reset-to-linear button there to disable it. No model is enabled by default.
+value evaluator through a separate **深層学習** difficulty for two-player standard
+games. Its trained model is bundled: no file import is required. The **最強** level
+always uses the linear evaluator, even if a custom neural model has been loaded.
+Custom neural imports override only 深層学習; resetting them restores the bundled
+model. For 3–4 players or variant rules, setup explicitly falls back to 最強.
 Browser league training still fits the existing linear weights, not the MLP.
 
 See [training commands](scripts/neural/README.md) and [trained candidates and
@@ -96,3 +98,23 @@ results](artifacts/neural/README.md). The first equal-budget hard-search pilot
 was 10W/2L (83.33%) over only 12 games: promising, but **not a confirmed stable
 80% win rate**. An independent 100-game test and conditional improvement loop
 run separately; results are not inferred from the pilot.
+
+
+### Search and board visibility updates
+
+最強 and 深層学習 now use improved move ordering (strong opponent replies are
+retained), collision-safe state keys, complete legal late-round move candidates,
+and timeout-safe iterative deepening. Candidate-specific root priors have their
+alpha bounds adjusted consistently. Legacy search remains available to the
+frozen-baseline experiment runner; use `--enhanced true` for the new candidate.
+A 100-game short-budget check (30 ms, depth 2) against the same frozen baseline
+produced 80W/20L for the improved neural search vs 76W/24L for its legacy version.
+This is not a full-budget or human-strength claim. The earlier 12-game pilot
+belongs to the legacy search and must not be attributed to the new algorithm.
+
+Boards now show pattern-line fill counts/completion checks, individual wall-cell
+occupancy checks, dashed dark empty cells, row/column fill counters and completed
+row/column totals. Gray-wall placeholders use the explicit game variant rather
+than guessing from a cell colour. Compact 24px tiles and a narrower factory pane
+keep both boards side by side on desktop; narrow screens can scroll inside an
+individual board without squeezing away occupancy indicators.
