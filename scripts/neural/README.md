@@ -99,3 +99,12 @@ Enhanced loops build to a separate `.tmp-neural-enhanced/` directory. Both modes
 keep the linear comparison baseline on legacy search; status records which
 candidate search is being tested. Do not compare overlapping/running results as
 finished evaluations.
+
+## Superseding goal: two >90% neural-vs-neural generations
+
+See [GENERATIONS.md](GENERATIONS.md) for the new frozen-champion ladder, actual
+initial trial and restart/test instructions. Unlike the earlier controller,
+`generations.py` compares against a **neural opponent**, confirms each promotion
+on a second independent full-budget test, then uses that winner as the next
+frozen benchmark. The old 80%-vs-linear processes were stopped; partial reports
+remain archived and must not be reported as completed evaluations.

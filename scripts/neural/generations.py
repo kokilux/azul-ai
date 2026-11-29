@@ -1,0 +1,143 @@
+"""Neural-vs-neural champion ladder: two generations, strict >90% promotion.
+No automatic production deployment. Ctrl+C / stop process preserves checkpoints.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+from generation_rules import qualifies, generation_passes
+from replay import merge_recent
+
+p = argparse.ArgumentParser()
+p.add_argument('--initial', default='artifacts/neural/candidate.json')
+p.add_argument('--data', required=True)
+p.add_argument('--out', default='.experiments/generations')
+p.add_argument('--generations', type=int, default=2)
+p.add_argument('--games', type=int, default=100)
+p.add_argument('--collect-games', type=int, default=1000)
+p.add_argument('--replay-pairs', type=int, default=2000)
+p.add_argument('--epochs', type=int, default=60)
+p.add_argument('--attempts', type=int, default=0, help='0 = until both generations pass or manual stop')
+p.add_argument('--seed', type=int, default=20000000)
+a = p.parse_args()
+if a.games < 100 or a.generations < 1 or a.collect_games < 20 or a.epochs < 1 or a.attempts < 0 or a.replay_pairs < 20 or a.games > 10000 or a.collect_games > 10000:
+    p.error('Invalid generation/test/training budget')
+root = Path(a.out).resolve(); root.mkdir(parents=True, exist_ok=True)
+state_file = root/'status.json'
+config = {'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
+          'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
+          'initialSha256': hashlib.sha256(Path(a.initial).read_bytes()).hexdigest()}
+if state_file.exists():
+    state = json.loads(state_file.read_text())
+    if state['config'] != config: raise ValueError('Resume configuration mismatch; choose another output directory')
+else:
+    initial = root/'generation-000.json'
+    shutil.copyfile(a.initial, initial)
+    state = {'config': config, 'generation': 1, 'attempt': 0, 'champion': str(initial),
+             'dataset': str(Path(a.data).resolve()), 'history': []}
+# Isolated bundle avoids altering the earlier legacy/enhanced experiments.
+bundle = root/'bundle'
+subprocess.run(['npx','vite','build','--ssr','scripts/neural/experiment.ts',
+                '--outDir',str(bundle),'--emptyOutDir'], check=True)
+base = ['node',str(bundle/'experiment.js'),'--enhanced','true','--opponent-enhanced','true']
+env = {**os.environ, 'OPENBLAS_NUM_THREADS':'1'}
+
+def update(phase, **extra):
+    state.update(phase=phase, updatedAtUnix=time.time(), **extra)
+    temporary = state_file.with_suffix('.tmp')
+    temporary.write_text(json.dumps(state, indent=2)); temporary.replace(state_file)
+    print(json.dumps({k:v for k,v in state.items() if k not in ['history','config']}), flush=True)
+
+def run(command, log):
+    with Path(log).open('w') as output:
+        subprocess.run(command, check=True, stdout=output, stderr=subprocess.STDOUT, env=env)
+
+try:
+    while state['generation'] <= a.generations:
+        if a.attempts and state['attempt'] >= a.attempts:
+            update('attempt-budget-exhausted'); break
+        generation, attempt = state['generation'], state['attempt']
+        work = root/f'g{generation:02}-attempt{attempt:04}'; work.mkdir(exist_ok=True)
+        champion = state['champion']
+        learner = state.get('learner', champion)
+        # Every purpose/attempt has a non-overlapping seed range.
+        seed = a.seed + attempt*1000000
+        fresh = work/'selfplay.jsonl'
+        update('collecting', activeDirectory=str(work), frozenOpponent=champion)
+        if fresh.exists(): fresh.unlink()
+        league = sorted(root.glob('generation-*.json'))
+        collection_opponent = str(league[attempt % len(league)])
+        run(base + ['--mode','collect','--games',str(a.collect_games),'--seed',str(seed),
+                    '--ms','80','--depth','3','--model',learner,'--opponent-model',collection_opponent,
+                    '--out',str(fresh)], work/'collect.log')
+        merged = work/'replay.jsonl'
+        merge_recent([state['dataset'], fresh], merged, a.replay_pairs)
+        # Monte Carlo outcomes + optional frozen-teacher value distillation.
+        # Each candidate is fit from scratch to the accumulated experience;
+        # reusing old replay and teacher values counteracts forgetting.
+        options = []
+        for width, distill in [(64,0), (64,.2), (128,.2)]:
+            model = work/f'value-{width}-{distill}.json'
+            update('training', width=width, distillation=distill)
+            run([sys.executable,'scripts/neural/train.py','--data',str(merged),'--out',str(model),
+                 '--hidden',str(width),'--epochs',str(a.epochs),'--seed',str(42+attempt),
+                 '--residual','--turn-feature','--teacher',learner,'--distill',str(distill)],
+                work/f'train-{width}-{distill}.log')
+            for scale in [.1,.25,.5]:
+                result = work/f'dev-{width}-{distill}-{scale}.json'
+                update('development', candidate=str(model), scale=scale)
+                run(base + ['--mode','eval','--games','60','--seed',str(seed+100000),
+                            '--ms','30','--depth','2','--model',str(model),'--scale',str(scale),
+                            '--opponent-model',champion,'--out',str(result)], result.with_suffix('.log'))
+                metrics = json.loads(result.read_text())
+                options.append((metrics['winRate'],metrics['meanScoreDifference'],str(model),scale))
+        dev_rate, _, selected, scale = max(options)
+        # Freeze the calibrated candidate before both full-budget gates.
+        candidate = work/'candidate.json'
+        model = json.loads(Path(selected).read_text()); model['valueScale'] = scale
+        candidate.write_text(json.dumps(model, separators=(',',':')))
+        tests = []
+        if dev_rate > .6:
+            for offset, name in [(200000,'test'),(300000,'confirmation')]:
+                result = work/f'{name}.json'
+                update(name, candidate=str(candidate))
+                run(base + ['--mode','eval','--games',str(a.games),'--seed',str(seed+offset),
+                            '--ms','1200','--depth','9','--model',str(candidate),
+                            '--opponent-model',champion,'--out',str(result)], work/f'{name}.log')
+                tests.append(json.loads(result.read_text()))
+                if not qualifies(tests[-1], minimum=a.games): break
+        promoted = len(tests) == 2 and generation_passes(tests[0],tests[1], minimum=a.games)
+        state['history'].append({'generation':generation,'attempt':attempt,'candidate':str(candidate),
+                                  'opponent':champion,'developmentWinRate':dev_rate,
+                                  'testWinRates':[m['winRate'] for m in tests], 'promoted':promoted})
+        previous_replay = Path(state['dataset'])
+        state['dataset'] = str(merged)
+        state['attempt'] += 1
+        # Keep useful intermediate learners even below the strict champion gate.
+        # This changes collection/teacher policy, never the frozen test opponent.
+        if dev_rate > .5:
+            state['learner'] = str(candidate)
+        if promoted:
+            next_champion = root/f'generation-{generation:03}.json'
+            shutil.copyfile(candidate, next_champion)
+            state['champion'] = str(next_champion)
+            state['learner'] = str(next_champion)
+            state['generation'] += 1
+            update('promoted')
+        else: update('not-promoted')
+        # Keep original input and small reports/models, not every historical replay copy.
+        if previous_replay.parent.parent == root and previous_replay.name == 'replay.jsonl':
+            previous_replay.unlink(missing_ok=True)
+        fresh.unlink(missing_ok=True)
+    else:
+        update('two-generation-target-reached', completed=True,
+               caveat='Observed >90% in two separate tests per generation, not proof of population strength. Not auto-deployed.')
+except KeyboardInterrupt:
+    update('stopped'); sys.exit(130)
+except Exception as error:
+    update('error', error=str(error)); raise
