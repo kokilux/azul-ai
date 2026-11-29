@@ -1,4 +1,4 @@
-# Neural Azul AI: proposed next experiment
+# Neural Azul AI: staged plan and implementation status
 
 ## Current limitations
 
@@ -56,6 +56,8 @@ fallback and reject incompatible/non-finite models.
 - Report model size, inference latency, effective search depth and evaluation
   sample size. Deep learning is an experiment, not a guaranteed strength gain.
 
-This document is a plan, not a claim that neural training or inference has
-already been implemented. The immediate implementation moves existing
-training/validation to an inline Web Worker.
+The initial nonlinear value-model experiment is now implemented: NumPy offline
+fitting, dependency-free browser inference, frozen-baseline evaluation and
+opt-in model loading. See `scripts/neural/README.md` and `artifacts/neural/README.md`
+for actual results and limitations. Policy-head/MCTS training and broad variant
+coverage remain proposals, not implemented features.

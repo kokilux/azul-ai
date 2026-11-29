@@ -82,3 +82,17 @@ score difference +0.755), so the candidate was correctly not promoted. This is
 not evidence of a statistically established playing-strength improvement.
 
 For a staged deep-learning proposal, see [Neural AI plan](docs/neural-ai-plan.md).
+
+### Experimental neural value model
+
+A real offline-trained 2-hidden-layer MLP can now replace the hard AI's leaf
+value evaluator **as an opt-in experiment** for two-player standard games.
+Upload `artifacts/neural/candidate.json` under “実験ニューラル評価関数” on setup;
+use the reset-to-linear button there to disable it. No model is enabled by default.
+Browser league training still fits the existing linear weights, not the MLP.
+
+See [training commands](scripts/neural/README.md) and [trained candidates and
+results](artifacts/neural/README.md). The first equal-budget hard-search pilot
+was 10W/2L (83.33%) over only 12 games: promising, but **not a confirmed stable
+80% win rate**. An independent 100-game test and conditional improvement loop
+run separately; results are not inferred from the pilot.

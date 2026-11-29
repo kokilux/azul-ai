@@ -22,6 +22,7 @@ import {
   WallCell,
 } from '../types/game';
 import { WALL_LAYOUT, getValidRowsForColor, draftTiles } from './gameEngine';
+import { predictNeuralValue, validateNeuralModel, type NeuralValueModel } from './neuralValue';
 import pretrainedCheckpoint from '../data/pretrainedWeights.json';
 
 // ─────────────────────────────────────────────
@@ -372,7 +373,7 @@ function getRowWithColor(player: PlayerBoard, color: TileColor): number {
 // Feature extraction
 // ─────────────────────────────────────────────
 
-function extractFeatures(state: GameState, playerIndex: number): number[] {
+export function extractFeatures(state: GameState, playerIndex: number): number[] {
   const f = new Array(NUM_FEATURES).fill(0);
   const player = state.players[playerIndex];
 
@@ -682,7 +683,57 @@ function evaluateState(state: GameState, playerIndex: number): number {
   return evaluateWithWeights(extractFeatures(state, playerIndex), currentWeights);
 }
 
+export function neuralFeatures(state: GameState, playerIndex: number, includeTurn = false): number[] {
+  // No bag/discard order or other hidden state enters the model.
+  const opponents = state.players.map((p, i) => ({ score: p.score, i }))
+    .filter(p => p.i !== playerIndex).sort((a, b) => b.score - a.score);
+  const features = [...extractFeatures(state, playerIndex), ...extractFeatures(state, opponents[0].i)];
+  if (includeTurn) features.push(state.currentPlayerIndex === playerIndex ? 1 : -1);
+  return features;
+}
+
+export interface SearchExperiment {
+  model?: NeuralValueModel;
+  timeMs?: number;
+  maxDepth?: number;
+  neuralScale?: number;
+  neuralBlend?: number;
+}
+let searchExperiment: SearchExperiment | null = null;
+let experimentalNeuralModel: NeuralValueModel | undefined;
+
+/** Neural candidates are opt-in; browser linear training never replaces them. */
+export function loadExperimentalNeuralModel(json: string): void {
+  experimentalNeuralModel = validateNeuralModel(JSON.parse(json));
+}
+export function hasExperimentalNeuralModel(): boolean {
+  return experimentalNeuralModel !== undefined;
+}
+export function clearExperimentalNeuralModel(): void {
+  experimentalNeuralModel = undefined;
+}
+
+/** Scoped experiments never mutate the frozen linear weights or production defaults. */
+export function getExperimentalMove(state: GameState, options: SearchExperiment): AIMove {
+  const previous = searchExperiment;
+  searchExperiment = options;
+  try { return getHardMove(state); } finally { searchExperiment = previous; }
+}
+
 function evaluateRelative(state: GameState, playerIndex: number): number {
+  if (searchExperiment?.model) {
+    const model = searchExperiment.model;
+    const input = neuralFeatures(state, playerIndex, model.featureSchema === 'azul-relative-235-v2');
+    // Antisymmetrize the network for two-player zero-sum point difference.
+    const swapped = [...input.slice(117, 234), ...input.slice(0, 117)];
+    if (input.length === 235) swapped.push(-input[234]);
+    const value = (predictNeuralValue(model, input) - predictNeuralValue(model, swapped)) / 2;
+    const blend = searchExperiment.neuralBlend ?? 1;
+    const mine = evaluateState(state, playerIndex);
+    const other = Math.max(...state.players.filter((_, i) => i !== playerIndex).map(p =>
+      evaluateState(state, state.players.indexOf(p))));
+    return blend * value * (searchExperiment.neuralScale ?? model.valueScale ?? 1) + (1 - blend) * (mine - other * 0.6);
+  }
   const my = evaluateState(state, playerIndex);
   let best = -Infinity;
   for (let i = 0; i < state.players.length; i++) {
@@ -698,7 +749,7 @@ function evaluateRelative(state: GameState, playerIndex: number): number {
 // Move generation
 // ─────────────────────────────────────────────
 
-function generateAllMoves(state: GameState, playerIndex: number): AIMove[] {
+export function generateAllMoves(state: GameState, playerIndex: number): AIMove[] {
   const player = state.players[playerIndex];
   const moves: AIMove[] = [];
 
@@ -1114,7 +1165,8 @@ function getHardMove(state: GameState): AIMove {
   const tt = new Map<string, TTEntry>();
   const killers: string[][] = Array.from({ length: 16 }, () => []);
   const history = new Map<string, number>();
-  const deadline = Date.now() + 1200;
+  maxDepth = Math.min(maxDepth, searchExperiment?.maxDepth ?? maxDepth);
+  const deadline = Date.now() + (searchExperiment?.timeMs ?? 1200);
 
   for (let depth = 2; depth <= maxDepth; depth++) {
     let bestS = -Infinity;
@@ -1468,7 +1520,13 @@ export function getAIMoveAdvanced(state: GameState): AIMove {
   switch (d) {
     case 'easy': return getEasyMove(state);
     case 'normal': return getNormalMove(state);
-    case 'hard': return getHardMove(state);
+    case 'hard':
+      // The first neural dataset covers two-player standard Azul only.
+      if (experimentalNeuralModel && state.players.length === 2 &&
+          !state.variantGrayWall && !state.variantSpecialFactories) {
+        return getExperimentalMove(state, { model: experimentalNeuralModel });
+      }
+      return getHardMove(state);
     default: return getNormalMove(state);
   }
 }
