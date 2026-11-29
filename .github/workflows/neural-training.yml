@@ -48,7 +48,7 @@ jobs:
         run: |
           [[ "$RESUME_RUN" =~ ^[0-9]+$ ]] || exit 1
           WORKFLOW_PATH=$(gh api "repos/$GH_REPO/actions/runs/$RESUME_RUN" --jq '.path')
-          [[ "$WORKFLOW_PATH" == '.github/workflows/neural-training.yml' ]] || exit 1
+          [[ "${WORKFLOW_PATH%%@*}" == '.github/workflows/neural-training.yml' ]] || exit 1
           gh run download "$RESUME_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
           mkdir -p .experiments/cloud
           tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/cloud
@@ -56,7 +56,8 @@ jobs:
         id: learning
         run: |
           set +e
-          timeout --signal=INT --kill-after=30s 16200s python scripts/neural/cloud_run.py --workers 2
+          WORKERS=$(python -c 'import os; print(min(4, os.cpu_count() or 1))')
+          timeout --signal=INT --kill-after=30s 16200s python scripts/neural/cloud_run.py --workers "$WORKERS"
           STATUS=$?
           set -e
           if [[ "$STATUS" != 0 && "$STATUS" != 124 && "$STATUS" != 130 ]]; then exit "$STATUS"; fi
@@ -84,8 +85,18 @@ jobs:
         with:
           name: neural-training-checkpoint
           path: neural-checkpoint.tar.gz
-          retention-days: 1
+          retention-days: 30
           compression-level: 0
+      - name: Remove superseded parent checkpoint after successful save
+        if: success() && !cancelled() && inputs.resume_run != ''
+        run: |
+          # Reports and promoted models are included in the new archive.
+          gh api "repos/$GH_REPO/actions/runs/$RESUME_RUN/artifacts" \
+            --jq '.artifacts[] | select(.name == "neural-training-checkpoint") | .id' > parent-artifacts.txt
+          while read -r ARTIFACT_ID; do
+            [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || exit 1
+            gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID"
+          done < parent-artifacts.txt
       - name: Continue from this checkpoint
         if: success() && !cancelled() && inputs.auto_continue && steps.learning.outputs.continue == 'true'
         run: |
