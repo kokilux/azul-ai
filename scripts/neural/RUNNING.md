@@ -70,8 +70,11 @@ unknown kills/OOM, configuration mismatch and user cancellation stop the chain;
 they are not silently retried as if learning succeeded. No model is auto-deployed.
 
 The workflow serializes training jobs. Checkpoints contain simulated game data,
-weights, logs and reports—not repository credentials. Artifacts retain for one
-day to limit storage; download important promoted models before expiration.
+weights, logs and reports—not repository credentials. New checkpoints retain for 30 days; after a successful resumed save, the
+superseded parent checkpoint is deleted to bound storage. The new archive keeps
+its reports and promoted models. Download important models before expiration.
+The first dispatched run used one-day retention; continuations use this updated
+policy.
 Restore is restricted to artifacts from this repository's training workflow.
 
 To resume manually, run the workflow with `resume_run=<prior-run-id>` and the same
@@ -88,3 +91,6 @@ Generation 1 requires strict >90% wins in two complete disjoint 100-game tests;
 only then does that winner become the reference for generation 2. Faster
 collection, early stopping and successful workflow execution **do not** imply a
 strength gain or completion of this goal. See `GENERATIONS.md` for methodology.
+
+Hosted jobs select up to four available CPU cores for collection. The measured
+1.97x result is specifically the local two-worker benchmark, not a four-core claim.
