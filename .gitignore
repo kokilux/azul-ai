@@ -17,3 +17,5 @@ __pycache__/
 
 .checkpoint-restore/
 neural-checkpoint.tar.gz
+
+checkpoint-inspection.json

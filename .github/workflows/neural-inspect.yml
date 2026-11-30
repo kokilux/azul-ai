@@ -1,0 +1,37 @@
+name: Inspect neural checkpoint
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Completed Neural training run containing a saved checkpoint
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and inspect the saved snapshot (not live state)
+        run: |
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]] || exit 1
+          WORKFLOW_PATH=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.path')
+          [[ "${WORKFLOW_PATH%%@*}" == '.github/workflows/neural-training.yml' ]] || exit 1
+          gh run download "$SOURCE_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
+          mkdir -p .experiments/inspection
+          tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/inspection
+          python3 scripts/neural/inspect_checkpoint.py .experiments/inspection --source-run "$SOURCE_RUN"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-inspection
+          path: checkpoint-inspection.json
+          retention-days: 30
