@@ -14,9 +14,11 @@ from generation_rules import qualifies, generation_passes
 from replay import merge_recent
 from collection import collect
 from selfplay_policy import collection_policy
+from selection import shortlist, learner_improves
 from checkpoints import cached_training, cached_match
 
 p = argparse.ArgumentParser()
+p.add_argument('--aligned-selection', action='store_true', help='Full-budget shortlist and incumbent validation before learner replacement')
 p.add_argument('--adaptive-selfplay', action='store_true', help='Stronger collection, current learner self-play plus historical opponents')
 p.add_argument('--initial', default='artifacts/neural/candidate.json')
 p.add_argument('--starting-learner', help='Optional stronger collection/teacher policy; frozen gate opponent stays --initial')
@@ -38,10 +40,10 @@ state_file = root/'status.json'
 source_hash = hashlib.sha256(b''.join(Path(name).read_bytes() for name in [
     'src/utils/aiEngine.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
     'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py',
-    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py'])).hexdigest()
+    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py','scripts/neural/selection.py'])).hexdigest()
 config = {'sourceSha256': source_hash, 'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
           'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
-          'adaptiveSelfplay': a.adaptive_selfplay,
+          'adaptiveSelfplay': a.adaptive_selfplay, 'alignedSelection': a.aligned_selection,
           'startingLearnerSha256': hashlib.sha256(Path(a.starting_learner).read_bytes()).hexdigest() if a.starting_learner else None,
           'initialSha256': hashlib.sha256(Path(a.initial).read_bytes()).hexdigest()}
 if state_file.exists():
@@ -119,13 +121,34 @@ try:
                             '--opponent-model',champion,'--out',str(result)], result.with_suffix('.log'))
                 metrics = json.loads(result.read_text())
                 options.append((metrics['winRate'],metrics['meanScoreDifference'],str(model),scale))
+        if a.aligned_selection:
+            aligned = []
+            for index, (_, _, path, calibration) in enumerate(shortlist(options)):
+                result = work/f'aligned-{index}.json'
+                update('aligned-selection', candidate=path, scale=calibration)
+                run(base + ['--mode','eval','--games','20','--seed',str(seed+400000),
+                            '--ms','1200','--depth','9','--model',path,'--scale',str(calibration),
+                            '--opponent-model',champion,'--out',str(result)], result.with_suffix('.log'))
+                metrics = json.loads(result.read_text())
+                aligned.append((metrics['winRate'],metrics['meanScoreDifference'],path,calibration))
+            options = aligned
         dev_rate, _, selected, scale = max(options)
         # Freeze the calibrated candidate before both full-budget gates.
         candidate = work/'candidate.json'
         model = json.loads(Path(selected).read_text()); model['valueScale'] = scale
         candidate.write_text(json.dumps(model, separators=(',',':')))
+        learner_match = None
+        replace_learner = dev_rate > .5
+        if a.aligned_selection:
+            result = work/'learner-validation.json'
+            update('learner-validation', candidate=str(candidate), incumbent=learner)
+            run(base + ['--mode','eval','--games','40','--seed',str(seed+500000),
+                        '--ms','1200','--depth','9','--model',str(candidate),
+                        '--opponent-model',learner,'--out',str(result)], result.with_suffix('.log'))
+            learner_match = json.loads(result.read_text())
+            replace_learner = learner_improves(learner_match)
         tests = []
-        if dev_rate > .6:
+        if dev_rate > .6 and (not a.aligned_selection or replace_learner):
             for offset, name in [(200000,'test'),(300000,'confirmation')]:
                 result = work/f'{name}.json'
                 update(name, candidate=str(candidate))
@@ -137,13 +160,15 @@ try:
         promoted = len(tests) == 2 and generation_passes(tests[0],tests[1], minimum=a.games)
         state['history'].append({'generation':generation,'attempt':attempt,'candidate':str(candidate),
                                   'opponent':champion,'developmentWinRate':dev_rate,
-                                  'testWinRates':[m['winRate'] for m in tests], 'promoted':promoted})
+                                  'testWinRates':[m['winRate'] for m in tests], 'promoted':promoted,
+                                  'learnerReplaced':replace_learner,
+                                  'learnerValidationWinRate':learner_match['winRate'] if learner_match else None})
         previous_replay = Path(state['dataset'])
         state['dataset'] = str(merged)
         state['attempt'] += 1
         # Keep useful intermediate learners even below the strict champion gate.
         # This changes collection/teacher policy, never the frozen test opponent.
-        if dev_rate > .5:
+        if replace_learner:
             state['learner'] = str(candidate)
         if promoted:
             next_champion = root/f'generation-{generation:03}.json'

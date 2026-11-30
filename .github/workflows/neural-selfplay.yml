@@ -50,8 +50,8 @@ jobs:
             --initial artifacts/neural/candidate.json \
             --starting-learner .experiments/source/run/g01-attempt0004/candidate.json \
             --data .experiments/source/bootstrap.jsonl \
-            --out .experiments/adaptive --adaptive-selfplay \
-            --collect-games 1000 --attempts 3 --epochs 60 --seed 300000000 --workers 2
+            --out .experiments/adaptive --adaptive-selfplay --aligned-selection \
+            --collect-games 1000 --attempts 3 --epochs 60 --seed 400000000 --workers 2
           STATUS=$?
           set -e
           python scripts/neural/runtime_budget.py "$STATUS" "$((SECONDS-START))"
