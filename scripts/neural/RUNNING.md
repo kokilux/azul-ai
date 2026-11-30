@@ -94,3 +94,15 @@ strength gain or completion of this goal. See `GENERATIONS.md` for methodology.
 
 Hosted jobs select up to four available CPU cores for collection. The measured
 1.97x result is specifically the local two-worker benchmark, not a four-core claim.
+
+### Budget-boundary correction
+
+The first hosted job ran from 19:02:27 to 23:33:04 UTC (runner timestamps) and
+ended with exit 137 at its configured soft-budget/kill boundary. Its 38 MB
+checkpoint artifact was saved, but the original wrapper rejected 137 and did
+not dispatch a continuation. That timing suggests a timeout hard kill, not proof
+of an out-of-memory failure. The wrapper now resumes exit 137 **only** when the
+measured runtime has reached the 16,200-second budget; early kills and unrelated
+errors remain fatal. No match is considered completed because of this change.
+Restored checkpoint progress is also published as an Actions notice so status
+can be checked through the GitHub API without downloading external log blobs.

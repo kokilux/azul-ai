@@ -52,23 +52,29 @@ jobs:
           gh run download "$RESUME_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
           mkdir -p .experiments/cloud
           tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/cloud
+          python scripts/neural/report_progress.py .experiments/cloud
       - name: Train with bounded active runtime
         id: learning
         run: |
           set +e
           WORKERS=$(python -c 'import os; print(min(4, os.cpu_count() or 1))')
+          RUNTIME_START=$SECONDS
           timeout --signal=INT --kill-after=30s 16200s python scripts/neural/cloud_run.py --workers "$WORKERS"
           STATUS=$?
+          ELAPSED=$((SECONDS-RUNTIME_START))
           set -e
-          if [[ "$STATUS" != 0 && "$STATUS" != 124 && "$STATUS" != 130 ]]; then exit "$STATUS"; fi
-          # Unknown failures (including OOM/137) stop instead of retrying forever.
+          python scripts/neural/runtime_budget.py "$STATUS" "$ELAPSED"
+          export NEURAL_RUNTIME_STATUS="$STATUS" NEURAL_RUNTIME_ELAPSED="$ELAPSED"
+          python scripts/neural/report_progress.py .experiments/cloud
+          # Only scheduled-budget kills may continue; early 137 remains fatal.
           python - <<'PY'
           import json, os
           from pathlib import Path
           state = Path('.experiments/cloud/run/status.json')
           data = json.loads(state.read_text()) if state.exists() else {}
           phase = data.get('phase', 'bootstrap')
-          keep = not data.get('completed', False) and phase != 'error'
+          budget_stop = int(os.environ['NEURAL_RUNTIME_ELAPSED']) >= 16200 and int(os.environ['NEURAL_RUNTIME_STATUS']) in (124,137)
+          keep = not data.get('completed', False) and (phase != 'error' or budget_stop)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               f.write(f'continue={str(keep).lower()}\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
