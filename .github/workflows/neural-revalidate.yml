@@ -1,0 +1,42 @@
+name: Revalidate frozen neural candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: neural-revalidation
+  cancel-in-progress: false
+jobs:
+  holdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Restore immutable source snapshot
+        run: |
+          gh run download 46298586094 --name neural-training-checkpoint --dir .checkpoint-restore
+          mkdir -p .experiments/frozen
+          tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/frozen
+      - name: Two independent 100-game holdouts, equal 1200ms depth9
+        run: timeout --signal=INT --kill-after=30s 18000s python3 scripts/neural/revalidate.py .experiments/frozen
+      - name: Preserve reports including partial games and frozen candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-independent-holdout
+          path: |
+            .experiments/revalidation/holdout-*.json
+            .experiments/frozen/run/g01-attempt0004/candidate.json
+          retention-days: 30

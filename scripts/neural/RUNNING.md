@@ -106,3 +106,21 @@ measured runtime has reached the 16,200-second budget; early kills and unrelated
 errors remain fatal. No match is considered completed because of this change.
 Restored checkpoint progress is also published as an Actions notice so status
 can be checked through the GitHub API without downloading external log blobs.
+
+## Paused search and frozen holdout
+
+The automatic `Neural training` workflow is administratively disabled to prevent
+further self-dispatch. The already-running job is not cancelled: it can finish
+its bounded runtime and save a checkpoint. Its final self-dispatch may fail
+because the workflow is disabled; check the checkpoint upload step separately.
+Do not re-enable it until the training method has been reviewed.
+
+`Revalidate frozen neural candidate` runs exactly two 100-game holdouts with
+seeds 990000000 and 991000000 (separate from the eight audited attempts), at
+1200ms/depth9 with enhanced search on both sides. It verifies the exact SHA256
+of the 65% candidate from run 46298586094 and the bundled baseline before play.
+It does not train, select another candidate, promote, deploy, or self-dispatch.
+Reports (including partial reports on ordinary failure) and frozen weights are
+retained for 30 days. A timeout/partial report is not a completed test. These
+holdouts measure reproducibility, not achievement of the two-generation target;
+seed-paired games are correlated and the original candidate was selected.
