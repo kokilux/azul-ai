@@ -22,6 +22,9 @@ const games = Number(arg('games', '100'));
 const startSeed = Number(arg('seed', mode === 'collect' ? '10000' : '2000000'));
 const timeMs = Number(arg('ms', '30'));
 const maxDepth = Number(arg('depth', '2'));
+const exploration = Number(arg('exploration', '0.08'));
+const normalMix = arg('normal-mix', 'true') === 'true';
+if (!Number.isFinite(exploration) || exploration < 0 || exploration > 1) throw new Error('Invalid exploration');
 const out = arg('out', '.experiments/neural/data.jsonl');
 if (!Number.isInteger(games) || games < 1 || !Number.isInteger(startSeed) ||
     !Number.isFinite(timeMs) || timeMs <= 0 || !Number.isInteger(maxDepth) || maxDepth < 1) throw new Error('Invalid experiment arguments');
@@ -69,11 +72,11 @@ for (let game = 0; game < games; game++) {
       if (mode === 'collect') trajectory.push({ x: neuralFeatures(state, pi), player: pi, turn: turns });
       // Search sampling must not consume the real environment's RNG stream.
       const move = environmentRandom((seed ^ Math.imul(turns + 1, 0x45d9f3b)) >>> 0, () => {
-        if (mode === 'collect' && Math.random() < 0.08) {
+        if (mode === 'collect' && Math.random() < exploration) {
           const legal = generateAllMoves(state, pi);
           return legal[Math.floor(Math.random() * legal.length)];
         }
-        if (mode === 'collect' && game % 4 === 0) {
+        if (mode === 'collect' && normalMix && game % 4 === 0) {
           state.players[pi].aiDifficulty = 'normal';
           return getAIMoveAdvanced(state);
         }
