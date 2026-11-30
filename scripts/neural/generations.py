@@ -13,10 +13,13 @@ import time
 from generation_rules import qualifies, generation_passes
 from replay import merge_recent
 from collection import collect
+from selfplay_policy import collection_policy
 from checkpoints import cached_training, cached_match
 
 p = argparse.ArgumentParser()
+p.add_argument('--adaptive-selfplay', action='store_true', help='Stronger collection, current learner self-play plus historical opponents')
 p.add_argument('--initial', default='artifacts/neural/candidate.json')
+p.add_argument('--starting-learner', help='Optional stronger collection/teacher policy; frozen gate opponent stays --initial')
 p.add_argument('--workers', type=int, default=2)
 p.add_argument('--data', required=True)
 p.add_argument('--out', default='.experiments/generations')
@@ -34,9 +37,12 @@ root = Path(a.out).resolve(); root.mkdir(parents=True, exist_ok=True)
 state_file = root/'status.json'
 source_hash = hashlib.sha256(b''.join(Path(name).read_bytes() for name in [
     'src/utils/aiEngine.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
-    'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py'])).hexdigest()
+    'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py',
+    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py'])).hexdigest()
 config = {'sourceSha256': source_hash, 'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
           'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
+          'adaptiveSelfplay': a.adaptive_selfplay,
+          'startingLearnerSha256': hashlib.sha256(Path(a.starting_learner).read_bytes()).hexdigest() if a.starting_learner else None,
           'initialSha256': hashlib.sha256(Path(a.initial).read_bytes()).hexdigest()}
 if state_file.exists():
     state = json.loads(state_file.read_text())
@@ -46,6 +52,10 @@ else:
     shutil.copyfile(a.initial, initial)
     state = {'config': config, 'generation': 1, 'attempt': 0, 'champion': str(initial),
              'dataset': str(Path(a.data).resolve()), 'history': []}
+    if a.starting_learner:
+        learner_copy = root/'starting-learner.json'
+        shutil.copyfile(a.starting_learner, learner_copy)
+        state['learner'] = str(learner_copy)
 # Isolated bundle avoids altering the earlier legacy/enhanced experiments.
 bundle = root/'bundle'
 subprocess.run(['npx','vite','build','--ssr','scripts/neural/experiment.ts',
@@ -79,8 +89,13 @@ try:
         fresh = work/'selfplay.jsonl'
         update('collecting', activeDirectory=str(work), frozenOpponent=champion)
         league = sorted(root.glob('generation-*.json'))
+        if a.adaptive_selfplay:
+            league += [Path(item['candidate']) for item in state['history'][-4:] if Path(item['candidate']).exists()]
         collection_opponent = str(league[attempt % len(league)])
-        collect(base, fresh, a.collect_games, seed, learner, collection_opponent, workers=a.workers,
+        collection_base, collection_opponent, collection_budget = collection_policy(
+            base, attempt, learner, collection_opponent, a.adaptive_selfplay)
+        update('collecting', collectionOpponent=collection_opponent, collectionTimeMs=collection_budget.get('time_ms',80))
+        collect(collection_base, fresh, a.collect_games, seed, learner, collection_opponent, workers=a.workers, **collection_budget,
                 progress=lambda done, resumed, seconds: update('collecting', completedCollectionGames=done,
                     reusedCollectionGames=resumed, collectionSessionSeconds=round(seconds,2)))
         merged = work/'replay.jsonl'

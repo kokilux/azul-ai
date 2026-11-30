@@ -124,3 +124,20 @@ Reports (including partial reports on ordinary failure) and frozen weights are
 retained for 30 days. A timeout/partial report is not a completed test. These
 holdouts measure reproducibility, not achievement of the two-generation target;
 seed-paired games are correlated and the original candidate was selected.
+
+## Bounded adaptive self-play experiment
+
+`Bounded adaptive neural self-play` is a separate opt-in experiment, not a restart
+of the unlimited loop. It starts the collection/teacher policy from the frozen
+65% candidate (hash checked) while retaining the bundled neural as the fixed
+promotion opponent. It reuses the saved bootstrap replay, collects 1,000 fresh
+games per update, and stops after three attempts or 4.5 active hours. Two of every
+three batches use current-learner vs itself; the third uses a historical model
+from the frozen champions and last four completed attempts. Collection search
+is 200ms/depth5, with 4% random exploration and no normal-difficulty games.
+This costs more per game and is an experiment, not proven strength improvement.
+Evaluation gates remain two disjoint 100-game tests, strict >90%, positive point
+difference, equal enhanced 1200ms/depth9; no automatic deployment. Seeds start at
+300000000, separate from the original eight trials and independent holdouts.
+The new archive preserves partial shards/replay/state but is NOT accepted by the
+legacy training resume workflow; do not feed it to that workflow or auto-resume.
