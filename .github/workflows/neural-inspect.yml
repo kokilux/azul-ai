@@ -25,10 +25,20 @@ jobs:
         run: |
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]] || exit 1
           WORKFLOW_PATH=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.path')
-          [[ "${WORKFLOW_PATH%%@*}" == '.github/workflows/neural-training.yml' ]] || exit 1
-          gh run download "$SOURCE_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
           mkdir -p .experiments/inspection
-          tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/inspection
+          case "${WORKFLOW_PATH%%@*}" in
+            .github/workflows/neural-training.yml)
+              gh run download "$SOURCE_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
+              tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/inspection
+              ;;
+            .github/workflows/neural-selfplay.yml)
+              gh run download "$SOURCE_RUN" --name adaptive-selfplay-checkpoint --dir .checkpoint-restore
+              mkdir -p .experiments/extracted
+              tar -xzf .checkpoint-restore/adaptive-selfplay.tar.gz -C .experiments/extracted
+              mv .experiments/extracted/adaptive .experiments/inspection/run
+              ;;
+            *) exit 1 ;;
+          esac
           python3 scripts/neural/inspect_checkpoint.py .experiments/inspection --source-run "$SOURCE_RUN"
       - uses: actions/upload-artifact@v4
         with:
