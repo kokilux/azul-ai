@@ -1,0 +1,399 @@
+{
+  "snapshotSourceRun": 46298586094,
+  "inspectionRun": 46342576417,
+  "scope": "Last saved checkpoint, not live state of continuation 46332583554",
+  "state": {
+    "phase": "test",
+    "generation": 1,
+    "attempt": 7,
+    "completed": null,
+    "completedCollectionGames": 1000,
+    "lastAttempt": {
+      "generation": 1,
+      "attempt": 6,
+      "developmentWinRate": 0.5666666666666667,
+      "testWinRates": [],
+      "promoted": false
+    },
+    "test": {
+      "games": 53,
+      "wins": 36,
+      "losses": 16,
+      "draws": 1,
+      "winRate": 0.6792452830188679
+    },
+    "sourceRun": "46298586094"
+  },
+  "attempts": [
+    {
+      "attempt": "g01-attempt0000",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.55,
+      "developmentTop": [
+        {
+          "candidate": "dev-128-0.2-0.1",
+          "games": 60,
+          "wins": 36,
+          "losses": 21,
+          "draws": 3,
+          "winRate": 0.6,
+          "meanScoreDifference": 1.05,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.5",
+          "games": 60,
+          "wins": 35,
+          "losses": 25,
+          "draws": 0,
+          "winRate": 0.5833333333333334,
+          "meanScoreDifference": 1.9833333333333334,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.25",
+          "games": 60,
+          "wins": 34,
+          "losses": 25,
+          "draws": 1,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 1.9833333333333334,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": []
+    },
+    {
+      "attempt": "g01-attempt0001",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.4666666666666667,
+      "developmentTop": [
+        {
+          "candidate": "dev-128-0.2-0.5",
+          "games": 60,
+          "wins": 34,
+          "losses": 25,
+          "draws": 1,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 3.7333333333333334,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.5",
+          "games": 60,
+          "wins": 32,
+          "losses": 27,
+          "draws": 1,
+          "winRate": 0.5333333333333333,
+          "meanScoreDifference": 0.9333333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.5",
+          "games": 60,
+          "wins": 30,
+          "losses": 28,
+          "draws": 2,
+          "winRate": 0.5,
+          "meanScoreDifference": 1.2666666666666666,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": []
+    },
+    {
+      "attempt": "g01-attempt0002",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.5166666666666667,
+      "developmentTop": [
+        {
+          "candidate": "dev-64-0-0.1",
+          "games": 60,
+          "wins": 35,
+          "losses": 23,
+          "draws": 2,
+          "winRate": 0.5833333333333334,
+          "meanScoreDifference": 1.2166666666666666,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-128-0.2-0.5",
+          "games": 60,
+          "wins": 34,
+          "losses": 23,
+          "draws": 3,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 2.8833333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.5",
+          "games": 60,
+          "wins": 33,
+          "losses": 25,
+          "draws": 2,
+          "winRate": 0.55,
+          "meanScoreDifference": 2.5833333333333335,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": []
+    },
+    {
+      "attempt": "g01-attempt0003",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.55,
+      "developmentTop": [
+        {
+          "candidate": "dev-128-0.2-0.1",
+          "games": 60,
+          "wins": 36,
+          "losses": 24,
+          "draws": 0,
+          "winRate": 0.6,
+          "meanScoreDifference": 5.483333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-128-0.2-0.5",
+          "games": 60,
+          "wins": 33,
+          "losses": 26,
+          "draws": 1,
+          "winRate": 0.55,
+          "meanScoreDifference": 8.766666666666667,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.25",
+          "games": 60,
+          "wins": 33,
+          "losses": 25,
+          "draws": 2,
+          "winRate": 0.55,
+          "meanScoreDifference": 1.3333333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": []
+    },
+    {
+      "attempt": "g01-attempt0004",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.5166666666666667,
+      "developmentTop": [
+        {
+          "candidate": "dev-64-0-0.5",
+          "games": 60,
+          "wins": 41,
+          "losses": 18,
+          "draws": 1,
+          "winRate": 0.6833333333333333,
+          "meanScoreDifference": 5.75,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.1",
+          "games": 60,
+          "wins": 32,
+          "losses": 27,
+          "draws": 1,
+          "winRate": 0.5333333333333333,
+          "meanScoreDifference": 2.8333333333333335,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.25",
+          "games": 60,
+          "wins": 32,
+          "losses": 27,
+          "draws": 1,
+          "winRate": 0.5333333333333333,
+          "meanScoreDifference": 2.566666666666667,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": [
+        {
+          "stage": "test",
+          "games": 100,
+          "wins": 65,
+          "losses": 33,
+          "draws": 2,
+          "winRate": 0.65,
+          "meanScoreDifference": 6.35,
+          "timeMs": 1200,
+          "maxDepth": 9,
+          "modelHash": "6db96213cd284a8af97c0aa57b762e7c02ba8d0eafa11656d9293dc93ead5cd3",
+          "opponentHash": "065b6e998a8ec6408136d70747ffb2569bfae2dd25412f3bdfd9c0b7969e65dc"
+        }
+      ]
+    },
+    {
+      "attempt": "g01-attempt0005",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.5333333333333333,
+      "developmentTop": [
+        {
+          "candidate": "dev-64-0-0.5",
+          "games": 60,
+          "wins": 41,
+          "losses": 18,
+          "draws": 1,
+          "winRate": 0.6833333333333333,
+          "meanScoreDifference": 6.766666666666667,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.5",
+          "games": 60,
+          "wins": 34,
+          "losses": 25,
+          "draws": 1,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 3.5833333333333335,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.25",
+          "games": 60,
+          "wins": 33,
+          "losses": 25,
+          "draws": 2,
+          "winRate": 0.55,
+          "meanScoreDifference": 2.5166666666666666,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": [
+        {
+          "stage": "test",
+          "games": 100,
+          "wins": 55,
+          "losses": 43,
+          "draws": 2,
+          "winRate": 0.55,
+          "meanScoreDifference": 2.62,
+          "timeMs": 1200,
+          "maxDepth": 9,
+          "modelHash": "5c6c30bffe096b81e68ac1792c725e7ebfb085376e2f53709625fd5194456875",
+          "opponentHash": "065b6e998a8ec6408136d70747ffb2569bfae2dd25412f3bdfd9c0b7969e65dc"
+        }
+      ]
+    },
+    {
+      "attempt": "g01-attempt0006",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.5333333333333333,
+      "developmentTop": [
+        {
+          "candidate": "dev-64-0-0.1",
+          "games": 60,
+          "wins": 34,
+          "losses": 25,
+          "draws": 1,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": -0.08333333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.1",
+          "games": 60,
+          "wins": 34,
+          "losses": 25,
+          "draws": 1,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 4.233333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0.2-0.5",
+          "games": 60,
+          "wins": 34,
+          "losses": 26,
+          "draws": 0,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 6.333333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": []
+    },
+    {
+      "attempt": "g01-attempt0007",
+      "developmentCandidates": 9,
+      "developmentMedianWinRate": 0.5666666666666667,
+      "developmentTop": [
+        {
+          "candidate": "dev-128-0.2-0.1",
+          "games": 60,
+          "wins": 37,
+          "losses": 23,
+          "draws": 0,
+          "winRate": 0.6166666666666667,
+          "meanScoreDifference": 1.6,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-64-0-0.5",
+          "games": 60,
+          "wins": 37,
+          "losses": 23,
+          "draws": 0,
+          "winRate": 0.6166666666666667,
+          "meanScoreDifference": 3.933333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        },
+        {
+          "candidate": "dev-128-0.2-0.25",
+          "games": 60,
+          "wins": 34,
+          "losses": 26,
+          "draws": 0,
+          "winRate": 0.5666666666666667,
+          "meanScoreDifference": 1.4333333333333333,
+          "timeMs": 30,
+          "maxDepth": 2
+        }
+      ],
+      "fullBudgetTests": [
+        {
+          "stage": "test",
+          "games": 53,
+          "wins": 36,
+          "losses": 16,
+          "draws": 1,
+          "winRate": 0.6792452830188679,
+          "meanScoreDifference": 6.188679245283019,
+          "timeMs": 1200,
+          "maxDepth": 9,
+          "modelHash": "195bc2dc9f0a981e46f3fe1138fc38c99fa1d98478b75fdd14c70e4546249705",
+          "opponentHash": "065b6e998a8ec6408136d70747ffb2569bfae2dd25412f3bdfd9c0b7969e65dc"
+        }
+      ]
+    }
+  ]
+}
