@@ -19,13 +19,13 @@ def inspect(root):
                     draws=m['draws'],winRate=m['winRate'],meanScoreDifference=m['meanScoreDifference'],
                     timeMs=m['timeMs'],maxDepth=m['maxDepth']))
             except (ValueError,KeyError): continue
-        for name in ['test','confirmation']:
+        for name in ['test','confirmation','aligned-0','aligned-1','learner-validation']:
             path=work/f'{name}.json'
             if not path.exists(): continue
             try:
                 m=json.loads(path.read_text())
                 tests.append(dict(stage=name,**{k:m.get(k) for k in ['games','wins','losses','draws','winRate',
-                    'meanScoreDifference','timeMs','maxDepth','modelHash','opponentHash']}))
+                    'meanScoreDifference','timeMs','maxDepth','modelHash','opponentHash','startSeed']}))
             except ValueError: tests.append(dict(stage=name,partialReport=True))
         if dev or tests:
             attempts.append(dict(attempt=work.name,developmentCandidates=len(dev),

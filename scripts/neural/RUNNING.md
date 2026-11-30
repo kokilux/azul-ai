@@ -141,3 +141,21 @@ difference, equal enhanced 1200ms/depth9; no automatic deployment. Seeds start a
 300000000, separate from the original eight trials and independent holdouts.
 The new archive preserves partial shards/replay/state but is NOT accepted by the
 legacy training resume workflow; do not feed it to that workflow or auto-resume.
+
+### Search-aligned selection revision
+
+The bounded self-play workflow now opts into `--aligned-selection` with new
+training seed range starting at 400000000 (fresh output, no old cache reuse).
+The nine cheap development settings only shortlist two candidates. Both play
+20 games at equal enhanced 1200ms/depth9 against the frozen champion, using the
+same paired seeds (attempt seed +400000). The winner is frozen and plays 40
+new games against the current learner (+500000). Only a complete result with
+>55% wins, positive mean differential and equal full budgets replaces the
+collection/teacher policy. Otherwise the incumbent is kept. This is a small
+selection heuristic, not proof of improvement; selection games never count as
+promotion evidence. The two unchanged 100-game >90% gates use separate seed
+ranges (+200000, +300000), and automatic deployment remains disabled.
+The teacher target is still outcome/distillation-based; search-value target
+training has NOT been implemented in this revision. Extra validation may mean
+fewer completed updates within the same 4.5-hour limit. The inspector includes
+aligned and learner-validation results, including partial reports.
