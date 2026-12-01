@@ -1,3 +1,4 @@
+import { compareFinalPlayers } from './gameOutcome';
 /**
  * AI Engine for Azul with Reinforcement Learning
  * 
@@ -1215,14 +1216,11 @@ function getHardMove(state: GameState): AIMove {
 }
 
 function terminal(s: GameState, pi: number): number {
-  const my = s.players[pi].score;
-  let best = 0;
-  for (let i = 0; i < s.players.length; i++) {
-    if (i !== pi && s.players[i].score > best) best = s.players[i].score;
-  }
-  if (my > best) return 10000 + (my - best);
-  if (my < best) return -10000 + (my - best);
-  return 0;
+  const mine = s.players[pi];
+  const opponents = s.players.filter((_, index) => index !== pi);
+  const strongest = opponents.reduce((best, player) => compareFinalPlayers(player, best) > 0 ? player : best);
+  const result = compareFinalPlayers(mine, strongest);
+  return result * 10000 + mine.score - strongest.score;
 }
 
 function orderMoves(moves: ScoredMove[], pv: string | undefined, killer: string[], history: Map<string, number>, max: boolean): ScoredMove[] {
