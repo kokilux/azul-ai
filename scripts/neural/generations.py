@@ -15,6 +15,7 @@ from replay import merge_recent
 from collection import collect
 from selfplay_policy import collection_policy
 from selection import shortlist, learner_improves
+from training_options import fine_tune_arguments
 from checkpoints import cached_training, cached_match
 
 p = argparse.ArgumentParser()
@@ -40,9 +41,9 @@ if not 1 <= a.workers <= 4 or a.games < 100 or a.generations < 1 or a.collect_ga
 root = Path(a.out).resolve(); root.mkdir(parents=True, exist_ok=True)
 state_file = root/'status.json'
 source_hash = hashlib.sha256(b''.join(Path(name).read_bytes() for name in [
-    'src/utils/aiEngine.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
+    'src/utils/aiEngine.ts','src/utils/gameOutcome.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
     'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py',
-    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py','scripts/neural/selection.py','scripts/neural/td_targets.py','scripts/neural/warm_start.py'])).hexdigest()
+    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py','scripts/neural/selection.py','scripts/neural/td_targets.py','scripts/neural/warm_start.py','scripts/neural/training_options.py'])).hexdigest()
 config = {'sourceSha256': source_hash, 'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
           'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
           'fineTune': a.fine_tune, 'fineTune': a.fine_tune, 'tdLearning': a.td_learning, 'adaptiveSelfplay': a.adaptive_selfplay, 'alignedSelection': a.aligned_selection,
@@ -115,7 +116,7 @@ try:
                  '--hidden',str(width),'--epochs',str(a.epochs),'--patience','10','--seed',str(42+attempt),
                  '--residual','--turn-feature','--teacher',learner,'--distill',str(distill)] +
                 (['--td-lambda','0.8'] if a.td_learning and distill else []) +
-                (['--warm-start',learner,'--lr','0.0001'] if a.fine_tune and width == 64 and distill else []),
+                fine_tune_arguments(learner, width, a.fine_tune, bool(distill)),
                 work/f'train-{width}-{distill}.log')
             for scale in [.1,.25,.5]:
                 result = work/f'dev-{width}-{distill}-{scale}.json'

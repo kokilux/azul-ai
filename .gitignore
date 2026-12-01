@@ -19,3 +19,5 @@ __pycache__/
 neural-checkpoint.tar.gz
 
 checkpoint-inspection.json
+
+adaptive-selfplay.tar.gz

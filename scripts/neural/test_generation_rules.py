@@ -17,6 +17,13 @@ class PromotionTests(unittest.TestCase):
         negative = self.result(); negative['meanScoreDifference'] = -1
         self.assertFalse(qualifies(negative))
 
+    def test_rejects_invalid_counts_and_nonfinite_metrics(self):
+        self.assertFalse(qualifies(dict(games=0), minimum=0))
+        self.assertFalse(qualifies(self.result(), target=float('nan')))
+        for changes in [dict(wins=True), dict(meanScoreDifference=float('inf')),
+                        dict(meanScoreDifference=float('nan'))]:
+            self.assertFalse(qualifies({**self.result(), **changes}))
+
     def test_two_disjoint_tests_same_frozen_models(self):
         self.assertTrue(generation_passes(self.result(), self.result(seed=2000)))
         self.assertFalse(generation_passes(self.result(), self.result(seed=1001)))

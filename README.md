@@ -5,7 +5,7 @@ Azul ボードゲームの Web 実装（React + TypeScript + Vite）です。人
 ## セットアップ
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -141,3 +141,24 @@ Training has validation-based early stopping and exact-input stage reuse.
 [Hosted-runner instructions and diagnosis](scripts/neural/RUNNING.md) describe
 the GitHub Actions workflow, checkpointed bounded jobs and explicit continuation.
 The two >90% neural-vs-neural validation requirements are unchanged and unachieved.
+
+
+## 開発・変更前の検証
+
+Node.js 22 と Python 3.11 を使用します。Python の学習・回帰テスト用依存は
+仮想環境にインストールしてください（システム Python の変更は不要です）。
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/neural/requirements.txt
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m unittest discover -s scripts/neural -p 'test_*.py'
+```
+
+PR と main への push では CI が上記の検証を実行します。通常の CI は学習や
+デプロイを行いません。手動学習ワークフローの成功は勝率向上を意味しません。
+学習の操作・保存期限・再開制約は [RUNNING.md](scripts/neural/RUNNING.md)、
+レビュー結果と未解決リスクは [REPOSITORY_REVIEW.md](docs/REPOSITORY_REVIEW.md) を参照してください。

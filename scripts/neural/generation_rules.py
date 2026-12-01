@@ -1,14 +1,21 @@
 """Promotion policy shared by the controller and its unit tests."""
+import math
 
 def qualifies(metrics, target=.9, minimum=100):
+    if (type(minimum) is not int or minimum < 1
+            or not isinstance(target, (int, float)) or isinstance(target, bool)
+            or not math.isfinite(target) or not 0 <= target < 1):
+        return False
     games = metrics.get('games', 0)
     wins = metrics.get('wins', 0)
     losses = metrics.get('losses', 0)
     draws = metrics.get('draws', 0)
-    return (all(isinstance(n, int) and n >= 0 for n in [games,wins,losses,draws])
+    return (all(type(n) is int and n >= 0 for n in [games,wins,losses,draws])
             and games >= minimum and wins + losses + draws == games
             and wins / games > target
-            and metrics.get('meanScoreDifference', 0) > 0)
+            and isinstance(metrics.get('meanScoreDifference'), (int, float))
+            and math.isfinite(metrics['meanScoreDifference'])
+            and metrics['meanScoreDifference'] > 0)
 
 
 def generation_passes(first, confirmation, target=.9, minimum=100):

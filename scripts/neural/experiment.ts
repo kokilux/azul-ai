@@ -1,3 +1,4 @@
+import { compareFinalPlayers } from '../../src/utils/gameOutcome';
 /** Reproducible dataset collection and equal-budget baseline evaluation. */
 import { existsSync, appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -94,9 +95,9 @@ for (let game = 0; game < games; game++) {
         y: scores[sample.player] - scores[1 - sample.player] })).join('\n');
       appendFileSync(out, lines + '\n');
     }
-    return { scores, turns, seed, candidateSeat, difference: scores[candidateSeat] - scores[1 - candidateSeat] };
+    return { scores, turns, seed, candidateSeat, outcome: compareFinalPlayers(state.players[candidateSeat], state.players[1 - candidateSeat]), difference: scores[candidateSeat] - scores[1 - candidateSeat] };
   });
-  if (result.difference > 0) wins++; else if (result.difference < 0) losses++; else draws++;
+  if (result.outcome > 0) wins++; else if (result.outcome < 0) losses++; else draws++;
   diffSum += result.difference;
   records.push(result);
   const cpu = process.cpuUsage(startedCpu);
@@ -111,7 +112,7 @@ for (let game = 0; game < games; game++) {
     const center = (p + z * z / (2 * n)) / (1 + z * z / n);
     const margin = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n);
     writeFileSync(out, JSON.stringify({ protocol, mode, games: n, startSeed, wins, losses, draws,
-      winRate: p, matchPointRate: (wins + 0.5 * draws) / n,
+      outcomeRule: 'azul-score-then-rows-v1', winRate: p, matchPointRate: (wins + 0.5 * draws) / n,
       wilson95: [center - margin, center + margin], meanScoreDifference: diffSum / n,
       timeMs, maxDepth, enhanced: candidate.enhanced, scale: candidate.neuralScale, blend: candidate.neuralBlend,
       weightHash, modelHash, opponentHash, opponentEnhanced: baseline.enhanced, engineHash, elapsedSeconds: (Date.now() - started) / 1000, records }, null, 2));
