@@ -159,3 +159,23 @@ The teacher target is still outcome/distillation-based; search-value target
 training has NOT been implemented in this revision. Extra validation may mean
 fewer completed updates within the same 4.5-hour limit. The inspector includes
 aligned and learner-validation results, including partial reports.
+
+### Temporal-difference learning experiment
+
+`--td-learning` compares the ordinary Monte Carlo width-64 model with width-64
+and width-128 TD(lambda=0.8) models. TD targets bootstrap from the *next* recorded
+position of the frozen teacher, convert acting-player signs, and blend with the
+recursive return. Terminal rows retain the actual score difference. Returns
+never cross game keys or missing-turn boundaries. No test outcomes are fitted.
+For TD candidates the `distill` slot in file names/config is only a candidate
+identifier; same-state distillation is bypassed. Exported `tdLambda` and `target`
+metadata identify the effective objective, and caches check lambda explicitly.
+The teacher is a value network, NOT a deep-search oracle; this is not yet search
+value distillation and may still inherit teacher bias. Monte Carlo is retained
+as a control and full-budget incumbent validation protects the collection policy.
+
+The revised workflow uses fresh seeds starting at 500000000. Source run
+46332583554 holds the successor archive, including the same hash-verified frozen
+candidate and original bootstrap. The older source artifact was removed by the
+legacy parent-cleanup policy; the first aligned-selection run consequently failed
+before learning. The successor artifact was checked as present before dispatch.

@@ -33,7 +33,7 @@ jobs:
           python -m pip install -r scripts/neural/requirements.txt
       - name: Restore and verify frozen starting candidate
         run: |
-          gh run download 46298586094 --name neural-training-checkpoint --dir .checkpoint-restore
+          gh run download 46332583554 --name neural-training-checkpoint --dir .checkpoint-restore
           mkdir -p .experiments/source
           tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/source
           PYTHONPATH=scripts/neural python - <<'PY'
@@ -50,8 +50,8 @@ jobs:
             --initial artifacts/neural/candidate.json \
             --starting-learner .experiments/source/run/g01-attempt0004/candidate.json \
             --data .experiments/source/bootstrap.jsonl \
-            --out .experiments/adaptive --adaptive-selfplay --aligned-selection \
-            --collect-games 1000 --attempts 3 --epochs 60 --seed 400000000 --workers 2
+            --out .experiments/adaptive --adaptive-selfplay --aligned-selection --td-learning \
+            --collect-games 1000 --attempts 3 --epochs 60 --seed 500000000 --workers 2
           STATUS=$?
           set -e
           python scripts/neural/runtime_budget.py "$STATUS" "$((SECONDS-START))"

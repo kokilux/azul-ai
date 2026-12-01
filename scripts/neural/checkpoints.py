@@ -23,6 +23,7 @@ def cached_training(command):
                 and meta['maxEpochs'] == int(argument(command,'epochs'))
                 and meta['patience'] == int(argument(command,'patience','0'))
                 and meta['distillationWeight'] == float(argument(command,'distill','0'))
+                and meta.get('tdLambda') == (float(argument(command,'td-lambda')) if argument(command,'td-lambda') is not None else None)
                 and meta['learningRate'] == float(argument(command,'lr','.001'))
                 and model['featureSchema'] == 'azul-relative-235-v2'
                 and model['residualScoreDifference'] is True)
