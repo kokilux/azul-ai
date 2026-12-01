@@ -18,6 +18,7 @@ from selection import shortlist, learner_improves
 from checkpoints import cached_training, cached_match
 
 p = argparse.ArgumentParser()
+p.add_argument('--fine-tune', action='store_true', help='Include incumbent-initialized low-rate TD candidate')
 p.add_argument('--td-learning', action='store_true', help='Compare Monte Carlo with forward-view TD(lambda) targets')
 p.add_argument('--aligned-selection', action='store_true', help='Full-budget shortlist and incumbent validation before learner replacement')
 p.add_argument('--adaptive-selfplay', action='store_true', help='Stronger collection, current learner self-play plus historical opponents')
@@ -41,10 +42,10 @@ state_file = root/'status.json'
 source_hash = hashlib.sha256(b''.join(Path(name).read_bytes() for name in [
     'src/utils/aiEngine.ts','src/utils/gameEngine.ts','src/utils/neuralValue.ts',
     'scripts/neural/experiment.ts','scripts/neural/train.py','scripts/neural/generation_rules.py',
-    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py','scripts/neural/selection.py','scripts/neural/td_targets.py'])).hexdigest()
+    'scripts/neural/generations.py','scripts/neural/collection.py','scripts/neural/selfplay_policy.py','scripts/neural/selection.py','scripts/neural/td_targets.py','scripts/neural/warm_start.py'])).hexdigest()
 config = {'sourceSha256': source_hash, 'generations': a.generations, 'games': a.games, 'seed': a.seed, 'target': .9,
           'replayPairs': a.replay_pairs, 'epochs': a.epochs, 'collectGames': a.collect_games,
-          'tdLearning': a.td_learning, 'adaptiveSelfplay': a.adaptive_selfplay, 'alignedSelection': a.aligned_selection,
+          'fineTune': a.fine_tune, 'fineTune': a.fine_tune, 'tdLearning': a.td_learning, 'adaptiveSelfplay': a.adaptive_selfplay, 'alignedSelection': a.aligned_selection,
           'startingLearnerSha256': hashlib.sha256(Path(a.starting_learner).read_bytes()).hexdigest() if a.starting_learner else None,
           'initialSha256': hashlib.sha256(Path(a.initial).read_bytes()).hexdigest()}
 if state_file.exists():
@@ -113,7 +114,8 @@ try:
             run([sys.executable,'scripts/neural/train.py','--data',str(merged),'--out',str(model),
                  '--hidden',str(width),'--epochs',str(a.epochs),'--patience','10','--seed',str(42+attempt),
                  '--residual','--turn-feature','--teacher',learner,'--distill',str(distill)] +
-                (['--td-lambda','0.8'] if a.td_learning and distill else []),
+                (['--td-lambda','0.8'] if a.td_learning and distill else []) +
+                (['--warm-start',learner,'--lr','0.0001'] if a.fine_tune and width == 64 and distill else []),
                 work/f'train-{width}-{distill}.log')
             for scale in [.1,.25,.5]:
                 result = work/f'dev-{width}-{distill}-{scale}.json'

@@ -8,6 +8,7 @@ import hashlib
 from pathlib import Path
 import numpy as np
 from td_targets import lambda_targets
+from warm_start import warm_parameters
 
 p = argparse.ArgumentParser()
 p.add_argument('--data', required=True)
@@ -20,6 +21,7 @@ p.add_argument('--residual', action='store_true')
 p.add_argument('--patience', type=int, default=0, help='0 disables validation early stopping')
 p.add_argument('--teacher', help='Frozen neural teacher for outcome/value distillation')
 p.add_argument('--distill', type=float, default=0)
+p.add_argument('--warm-start', help='Compatible frozen network to fine-tune rather than random initialization')
 p.add_argument('--td-lambda', type=float, default=None, help='Forward-view temporal-difference target, requires frozen teacher')
 p.add_argument('--lr', type=float, default=0.001)
 a = p.parse_args()
@@ -87,6 +89,14 @@ del swapped
 train_y = np.concatenate([train_y, -train_y])
 mean = train_x.mean(axis=0)
 std = np.maximum(train_x.std(axis=0), 0.05)
+warm_model = json.loads(Path(a.warm_start).read_text()) if a.warm_start else None
+if warm_model is not None:
+    if len(warm_model['mean']) != train_x.shape[1]:
+        raise ValueError('Warm-start feature schema mismatch')
+    mean = np.array(warm_model['mean'], dtype=np.float32)
+    std = np.array(warm_model['std'], dtype=np.float32)
+    if not np.isfinite(mean).all() or not np.isfinite(std).all() or (std <= 0).any():
+        raise ValueError('Invalid warm-start normalization')
 normalize = lambda v: np.clip((v - mean) / std, -10, 10)
 train_x = normalize(train_x)
 valid_x = normalize(x[valid])
@@ -95,10 +105,13 @@ train_y = train_y / 20
 sizes = [train_x.shape[1], a.hidden, max(16, a.hidden//2), 1]
 w = [(rng.standard_normal((i, j)) * np.sqrt(2 / i)).astype(np.float32) for i,j in zip(sizes[:-1], sizes[1:])]
 b = [np.zeros((1, j), dtype=np.float32) for j in sizes[1:]]
+if warm_model is not None:
+    w, b = warm_parameters(warm_model, sizes, a.residual)
 params = w + b
 m = [np.zeros_like(v) for v in params]
 v = [np.zeros_like(v) for v in params]
 step = 0
+# The unmodified incumbent is also eligible: never force a worse validation fit.
 best_loss = float('inf')
 best = None
 best_epoch = 0
@@ -110,6 +123,10 @@ def forward(batch):
         z = acts[-1] @ w[i] + b[i]
         acts.append(np.maximum(z, 0) if i < 2 else z)
     return acts
+
+if warm_model is not None:
+    best_loss = float(np.mean((forward(valid_x)[-1] - valid_y)**2))
+    best = [param.copy() for param in params]
 
 for epoch in range(a.epochs):
     indices = rng.permutation(len(train_x))
@@ -156,6 +173,7 @@ model = {'version': 1, 'featureSchema': 'azul-relative-235-v2' if a.turn_feature
                       'trainingRows': int((~valid).sum()), 'validationRows': int(valid.sum()),
                       'gameSeeds': len(seeds), 'hidden': a.hidden, 'seed': a.seed,
                       'bestValidationRMSEPoints': 20*np.sqrt(best_loss).item(),
+                      'warmStartSha256': hashlib.sha256(Path(a.warm_start).read_bytes()).hexdigest() if a.warm_start else None,
                       'tdLambda': a.td_lambda,
                       'target': 'td_lambda_score_difference' if a.td_lambda is not None else 'terminal_score_difference', 'history': history}}
 Path(a.out).parent.mkdir(parents=True, exist_ok=True)

@@ -31,7 +31,7 @@ jobs:
               gh run download "$SOURCE_RUN" --name neural-training-checkpoint --dir .checkpoint-restore
               tar -xzf .checkpoint-restore/neural-checkpoint.tar.gz -C .experiments/inspection
               ;;
-            .github/workflows/neural-selfplay.yml)
+            .github/workflows/neural-selfplay.yml|.github/workflows/neural-finetune.yml)
               gh run download "$SOURCE_RUN" --name adaptive-selfplay-checkpoint --dir .checkpoint-restore
               mkdir -p .experiments/extracted
               tar -xzf .checkpoint-restore/adaptive-selfplay.tar.gz -C .experiments/extracted
