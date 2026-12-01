@@ -179,3 +179,17 @@ The revised workflow uses fresh seeds starting at 500000000. Source run
 candidate and original bootstrap. The older source artifact was removed by the
 legacy parent-cleanup policy; the first aligned-selection run consequently failed
 before learning. The successor artifact was checked as present before dispatch.
+
+### Incumbent fine-tuning experiment
+
+`Bounded neural fine-tuning` is a separate 4.5-hour, three-attempt experiment
+with seeds starting at 600000000. `--fine-tune` initializes compatible-width
+TD candidates from the current learner, preserving its normalization and
+residual convention and converting the final layer to training's points/20
+units. It uses learning rate 0.0001; incompatible widths still train from scratch,
+and the Monte Carlo candidate always starts randomly. Epoch zero is eligible
+for best validation fit, so an update is not forced if every epoch fits worse.
+This protects validation loss, not playing strength; the separate full-budget
+incumbent matches remain mandatory. No production model is changed. Existing
+TD-only experiments are not interrupted. Archives have the same adaptive layout
+and are accepted by the read-only inspector, not the legacy resume workflow.
