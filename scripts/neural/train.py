@@ -7,6 +7,7 @@ import json
 import hashlib
 from pathlib import Path
 import numpy as np
+from td_targets import lambda_targets
 
 p = argparse.ArgumentParser()
 p.add_argument('--data', required=True)
@@ -19,6 +20,7 @@ p.add_argument('--residual', action='store_true')
 p.add_argument('--patience', type=int, default=0, help='0 disables validation early stopping')
 p.add_argument('--teacher', help='Frozen neural teacher for outcome/value distillation')
 p.add_argument('--distill', type=float, default=0)
+p.add_argument('--td-lambda', type=float, default=None, help='Forward-view temporal-difference target, requires frozen teacher')
 p.add_argument('--lr', type=float, default=0.001)
 a = p.parse_args()
 if not 1 <= a.hidden <= 256 or a.epochs < 1 or a.patience < 0 or not 0 < a.lr <= 1:
@@ -30,6 +32,7 @@ with open(a.data) as source:
     row_count = sum(1 for line in source if line.strip())
 x = np.empty((row_count, 234), dtype=np.float32)
 y = np.empty((row_count, 1), dtype=np.float32)
+trajectory_keys = []; players = []; turns = []
 row_seeds = np.empty(row_count, dtype=np.int64)
 with open(a.data) as source:
     position = 0
@@ -38,6 +41,8 @@ with open(a.data) as source:
         row = json.loads(line)
         if len(row['x']) != 234: raise ValueError('Expected 234 collected features')
         x[position] = row['x']; y[position,0] = row['y']; row_seeds[position] = row['seed']
+        trajectory_keys.append((row['seed'], row.get('game', -1)))
+        players.append(row.get('player', -1)); turns.append(row.get('turn', -1))
         position += 1
 seeds = np.unique(row_seeds)
 if len(seeds) < 10:
@@ -53,7 +58,9 @@ if not np.isfinite(y).all():
     raise ValueError('Non-finite training targets')
 if not 0 <= a.distill <= 1 or (a.distill and not a.teacher):
     p.error('Distillation requires a teacher and a weight in [0,1]')
-if a.teacher and a.distill:
+if a.td_lambda is not None and (not 0 <= a.td_lambda <= 1 or not a.teacher or min(players) < 0 or min(turns) < 0):
+    p.error('TD(lambda) requires teacher, lambda in [0,1], and trajectory player/turn fields')
+if a.teacher and (a.distill or a.td_lambda is not None):
     teacher = json.loads(Path(a.teacher).read_text())
     teacher_input = x[:, :len(teacher['mean'])]
     activation = np.clip((teacher_input - np.array(teacher['mean'], dtype=np.float32)) / np.array(teacher['std'], dtype=np.float32), -10, 10)
@@ -63,7 +70,10 @@ if a.teacher and a.distill:
             activation = np.maximum(activation, 0)
     if teacher.get('residualScoreDifference'):
         activation += 100 * (x[:,0:1] - x[:,117:118])
-    y = (1-a.distill) * y + a.distill * activation.astype(np.float32)
+    if a.td_lambda is not None:
+        y[:,0] = lambda_targets(y[:,0], activation[:,0], trajectory_keys, players, turns, a.td_lambda)
+    else:
+        y = (1-a.distill) * y + a.distill * activation.astype(np.float32)
 if a.residual:
     y -= 100 * (x[:,0:1] - x[:,117:118])
 valid = np.isin(row_seeds, valid_seeds)
@@ -146,7 +156,8 @@ model = {'version': 1, 'featureSchema': 'azul-relative-235-v2' if a.turn_feature
                       'trainingRows': int((~valid).sum()), 'validationRows': int(valid.sum()),
                       'gameSeeds': len(seeds), 'hidden': a.hidden, 'seed': a.seed,
                       'bestValidationRMSEPoints': 20*np.sqrt(best_loss).item(),
-                      'target': 'terminal_score_difference', 'history': history}}
+                      'tdLambda': a.td_lambda,
+                      'target': 'td_lambda_score_difference' if a.td_lambda is not None else 'terminal_score_difference', 'history': history}}
 Path(a.out).parent.mkdir(parents=True, exist_ok=True)
 Path(a.out).write_text(json.dumps(model, separators=(',', ':')))
 # Cross-runtime parity fixture, for the exact exported model.
